@@ -367,7 +367,7 @@ td b {
 }
 td small {
   font-size: 11px;
-  line-height: 13px;
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
 small {
@@ -446,6 +446,12 @@ code {
 footer {
   flex-shrink: 0;
 }
+.box > footer {
+  border-top: 1px solid var(--line);
+}
+.tabs button span, nav button b, .title span, .notice-count {
+  font-variant-numeric: tabular-nums;
+}
 kbd {
   padding: 3px 6px;
   border-radius: 4px;
@@ -490,7 +496,7 @@ section {
   background: var(--surface);
   border-radius: 10px;
   line-height: 1.55;
-  max-width: 85%;
+  max-width: min(85%, 74ch);
   margin-bottom: 12px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -727,7 +733,7 @@ dialog::backdrop {
     padding-inline: 8px;
   }
   nav button b {
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 
@@ -1015,8 +1021,12 @@ dialog:focus-visible {
   color: var(--subtle);
 }
 .preview b,
-.preview span {
+.preview > span {
   display: block;
+}
+.preview .identifier {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
 }
 .form .primary {
   height: 38px;
@@ -1200,6 +1210,9 @@ dialog:focus-visible {
   main .scroll {
     max-height: 65vh;
   }
+  .tickets :is(th, td):first-child {
+    min-width: 36px;
+  }
   .tabs,
   footer,
   .title,
@@ -1258,6 +1271,16 @@ dialog:focus-visible {
   }
 }
 @media (max-width: 560px) {
+  header.row {
+    column-gap: 4px;
+    row-gap: 8px;
+  }
+  header .reset-tools button:first-child span {
+    display: none;
+  }
+  header .user {
+    margin-inline-start: auto;
+  }
   .tabs .tab-line {
     display: none;
   }
@@ -1291,6 +1314,24 @@ dialog:focus-visible {
   }
   .tools .drop-trigger {
     max-width: 100%;
+  }
+  main .box .tools > :is(.search, .drop-trigger, input, button.end) {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .app :is(input:not([type="checkbox"]), textarea) {
+    font-size: 16px;
+  }
+  .app input::placeholder {
+    font-size: 14px;
+  }
+  .app .login-main input {
+    min-width: 0;
+  }
+  .wrap {
+    padding-inline: 16px;
   }
   .app nav button {
     height: 30px;
@@ -1356,6 +1397,9 @@ td .person small {
 }
 th.numeric .sort {
   justify-content: flex-end;
+}
+main :is(td, th).numeric + :is(td, th) {
+  padding-inline-start: 12px;
 }
 th .sort:focus-visible {
   outline-offset: -2px;

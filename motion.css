@@ -136,7 +136,7 @@ aside {
   .feed .msg:last-child,
   .box > .scroll,
   details[open] pre,
-  main,
+  main:not(.login-main),
   .workspace,
   aside {
     opacity: 0;
@@ -177,7 +177,7 @@ aside {
   .spinning {
     animation: spin 400ms linear;
   }
-  main,
+  main:not(.login-main),
   .workspace {
     transition:
       opacity 140ms ease-out,
@@ -204,7 +204,7 @@ aside {
     .toast {
       translate: 0 12px;
     }
-    main {
+    main:not(.login-main) {
       translate: 0 8px;
     }
     .workspace {

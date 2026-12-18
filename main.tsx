@@ -1033,7 +1033,7 @@ function Desk({
       return (
         <Table
           amountColumn={6}
-          widths={[17, 11, 12, 24, 9, 6, 10, 11]}
+          widths={[17, 11, 12, 24, 8, 6, 9, 13]}
           heads={[
             "Игрок",
             "Бренд",
@@ -2780,6 +2780,8 @@ function Desk({
             <Button
               variant="ghost"
               className="flat"
+              aria-label="Сбросить демо"
+              title="Сбросить демо"
               onClick={() =>
                 ask({
                   text: "Сбросить демо и удалить изменения?",
@@ -2788,7 +2790,7 @@ function Desk({
               }
             >
               <I.RotateCcw />
-              Сбросить демо
+              <span>Сбросить демо</span>
             </Button>
             <Button
               className="flat"
@@ -2900,7 +2902,7 @@ function Desk({
                   }
                 }}
                 className="full"
-                placeholder="ID, телефон, email или номер тикета"
+                placeholder="ID, телефон, email или № тикета"
                 value={query}
                 onChange={(e) => Q(e.target.value)}
               />

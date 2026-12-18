@@ -20,7 +20,12 @@ try {
       production ? "https://01tech-demo.vercel.app/" : "http://127.0.0.1:4192/",
     );
     await p.locator("#login-email").waitFor();
-    await p.evaluate(() => Promise.allSettled(document.getAnimations().map(a => a.finished)));
+    const formOpacity = await p.locator(".login-main").evaluate((main) =>
+      main.getAnimations().some(a => a.transitionProperty === "opacity")
+        ? "transitioning"
+        : getComputedStyle(main).opacity,
+    );
+    assert.equal(formOpacity, "1", "Login must be fully visible on first paint");
     await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     assert.equal(
       await p.evaluate(() => document.documentElement.scrollWidth > innerWidth),
