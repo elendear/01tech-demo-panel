@@ -1,4 +1,5 @@
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tabs } from "@base-ui/react/tabs";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -78,7 +79,27 @@ const decimal = new Intl.NumberFormat("ru-RU", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+const playerTabs = ["Обзор", "Кошелёк", "Раунды", "Бонусы", "Лимиты", "Тикеты", "Заметки", "Аудит"];
 const money = (n: number, p: Player) => p.unit + "\u00a0" + decimal.format(n);
+type Round = Data["rounds"][number];
+const cents = (value: number) => Math.round(value * 100);
+const difference = (r: Round) => (cents(r.win) - cents(r.paid)) / 100;
+// Keep identifiers and formatted amounts aligned even when embedded in prose.
+function referenceText(text: string) {
+  return text
+    .split(
+      /((?:EXT-TX-|TX-|R-|P-|#|№)\d+|(?:€|SEK)\u00a0-?[\d\u00a0]+,\d{2}|\d+ FS)/g,
+    )
+    .map((part, i) =>
+      i % 2 ? (
+        <span className="identifier" key={i}>
+          {part}
+        </span>
+      ) : (
+        part
+      ),
+    );
+}
 const match = (v: string, q = "") =>
   v.toLowerCase().includes(q.trim().toLowerCase());
 function Avatar({ name }) {
@@ -248,7 +269,13 @@ function Table({
                 {r.map((v, j) => (
                   <TableCell
                     key={j}
-                    className={j === amountColumn ? "numeric" : undefined}
+                    className={
+                      j === amountColumn
+                        ? "numeric"
+                        : typeof v === "number"
+                          ? "identifier"
+                          : undefined
+                    }
                   >
                     {dateCell(v)}
                   </TableCell>
@@ -381,7 +408,7 @@ function dateCell(value: React.ReactNode) {
     typeof value !== "string" ||
     !/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/.test(value)
   )
-    return value;
+    return typeof value === "string" ? referenceText(value) : value;
   const [day, hour] = value.split(" ");
   return (
     <time className="timestamp">
@@ -461,6 +488,7 @@ function Desk({
     [clock, tick] = state(0),
     [confirm, ask] = state<{
       text: string;
+      positive?: boolean;
       go: () => void;
     } | null>(null),
     [comment, H] = state(""),
@@ -482,7 +510,11 @@ function Desk({
       return () => clearTimeout(id);
     }
   }, [toast]);
-  function run(fn: () => void, msg = "Изменения сохранены", again = false) {
+  function run(
+    fn: () => void | string,
+    msg = "Изменения сохранены",
+    again = false,
+  ) {
     if (busy) return;
     B(true);
     T("");
@@ -495,7 +527,11 @@ function Desk({
         T("Не удалось выполнить действие");
         return;
       }
-      fn();
+      const error = fn();
+      if (error) {
+        T(error);
+        return;
+      }
       setUpdated(date().slice(-5));
       set({ ...db });
       T(msg);
@@ -749,11 +785,12 @@ function Desk({
       operation,
       time: t.updated,
     });
-    if (kind !== "reply") t.p.notes.unshift(action + " · " + message);
+    t.p.notes.unshift({ text: action + " · " + message, pinned: false });
   }
   function change(list: Ticket[], v: string, assign = false) {
     run(() => {
       list.forEach((t) => {
+        if (t.p.blocked) return;
         if (assign) t.a = staff.indexOf(v);
         else t.s = statuses.indexOf(v);
         record(t, assign ? "Исполнитель" : "Статус", v || "Не назначен");
@@ -767,10 +804,12 @@ function Desk({
     return t.s === 4 ? (
       "—"
     ) : (
-      <code className={n < 0 ? "danger" : n < 720 ? "warn" : "good"}>
+      <code
+        className={n < 0 ? "danger" : n < t.slaDuration * 0.2 ? "warn" : "good"}
+      >
         {n < 0 ? (
           "−"
-        ) : n < 720 ? (
+        ) : n < t.slaDuration * 0.2 ? (
           <I.Timer aria-label="Осталось менее 20% времени" />
         ) : (
           ""
@@ -918,7 +957,7 @@ function Desk({
           ok("Провайдер", r.provider) &&
           ok("Игра", r.game) &&
           ok("Статус", r.status) &&
-          ok("Сверка", r.win !== r.paid ? "Расхождение" : "Совпадает"),
+          ok("Сверка", difference(r) ? "Расхождение" : "Совпадает"),
       );
       return (
         <Table
@@ -943,7 +982,7 @@ function Desk({
             r.time,
             r.status,
             r.anomaly,
-            r.win - r.paid,
+            difference(r),
           ])}
           rows={list.map((r) => [
             r.id,
@@ -954,7 +993,7 @@ function Desk({
             r.time,
             <Tag value={r.status} />,
             <strong className="danger">{r.anomaly}</strong>,
-            money(r.win - r.paid, r.p),
+            money(difference(r), r.p),
           ])}
           open={(i) => push("Раунд", list[i])}
         />
@@ -1054,7 +1093,7 @@ function Desk({
           roles[l.actor],
           l.action,
           "#" + l.t.id,
-          <div className="detail">{l.detail}</div>,
+          <div className="detail">{referenceText(l.detail)}</div>,
           ...(showAmount ? [l.operation ? amount(l.operation) : "—"] : []),
           l.t.p.brand,
         ])}
@@ -1068,7 +1107,8 @@ function Desk({
       : r.status;
   const amount = (r: Request) =>
     r.type === "Фриспины" ? r.amount + " FS" : money(r.amount, r.t.p);
-  const selected = visibleChecked;
+  const selected = visibleChecked.filter((t) => !t.p.blocked);
+  const excluded = visibleChecked.length - selected.length;
   function listPage() {
     return (
       <main key={page}>
@@ -1224,23 +1264,33 @@ function Desk({
           <Toolbar open={!!visibleChecked.length}>
             <div className="row tools">
               Выбрано {visibleChecked.length}
-              <Button
-                variant="outline"
-                onClick={() => change(selected, staff[role], true)}
-              >
-                Назначить на себя
-              </Button>
-              <ActionMenu
-                label="Сменить статус"
-                options={statuses}
-                on={(v) => v && change(selected, v)}
-              />
-              {role >= 2 && (
-                <ActionMenu
-                  label="Назначить"
-                  options={staff}
-                  on={(v) => v && change(selected, v, true)}
-                />
+              {excluded > 0 && (
+                <span className="muted" role="status">
+                  Пропущено из-за самоисключения — {excluded}
+                </span>
+              )}
+              {!!selected.length && (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => change(selected, staff[role], true)}
+                  >
+                    Назначить на себя
+                  </Button>
+                  <ActionMenu
+                    label="Сменить статус"
+                    positiveOption="Решён"
+                    options={statuses}
+                    on={(v) => v && change(selected, v)}
+                  />
+                  {role >= 2 && (
+                    <ActionMenu
+                      label="Назначить"
+                      options={staff}
+                      on={(v) => v && change(selected, v, true)}
+                    />
+                  )}
+                </>
               )}
             </div>
           </Toolbar>
@@ -1274,12 +1324,17 @@ function Desk({
     focus(null);
   }
 
-  function start(t: Ticket, r?: Data["rounds"][number], bonus = false) {
-    if (t.p.blocked) return;
+  function start(p: Player, r?: Data["rounds"][number], bonus = false) {
+    const choices = tickets.filter((t) => t.p === p);
+    if (p.blocked || !choices.length) return;
+    const context = ticket?.p === p ? ticket : undefined;
     U({
-      t,
+      p,
+      choices,
+      chooseTicket: !context && choices.length > 1,
+      t: context ?? (choices.length === 1 ? choices[0] : undefined),
       rid: r?.id || "",
-      value: r ? r.win - r.paid : "",
+      value: r ? difference(r) : "",
       type: bonus ? "Бонусные деньги" : "Начисление",
       wallet: bonus ? "bonus" : "cash",
       reason: r ? "Ошибка выплаты" : "",
@@ -1288,25 +1343,27 @@ function Desk({
       days: 7,
       bonus,
     });
-    push(bonus ? "Выдать бонус" : "Корректировка", t);
+    push(bonus ? "Выдать бонус" : "Корректировка", p);
   }
-  function actions(t: Ticket) {
+  function actions(p: Player) {
     return (
       <>
         <div className="row">
           <Button
             variant="outline"
-            title={t.p.blocked ? "Самоисключение" : ""}
-            disabled={t.p.blocked}
-            onClick={() => start(t)}
+            title={p.blocked ? "Самоисключение" : ""}
+            disabled={p.blocked}
+            onClick={() => start(p)}
           >
             <I.Wallet />
             Корректировка
           </Button>
           <Button
             variant="outline"
-            disabled={t.p.blocked}
-            onClick={() => start(t, undefined, true)}
+            className="positive"
+            title={p.blocked ? "Самоисключение" : ""}
+            disabled={p.blocked}
+            onClick={() => start(p, undefined, true)}
           >
             <I.Gift />
             Выдать бонус
@@ -1315,19 +1372,30 @@ function Desk({
       </>
     );
   }
-  function summary(p: Player, t?: Ticket) {
+  function summary(p: Player) {
     return (
       <>
-        <p className="player-meta">
-          {p.country} · <Tag value={p.blocked ? "Заблокирован" : "Активен"} /> ·
-          KYC <Tag value={p.kyc} />
+        <div className="player-meta">
+          <div>
+          <span>{p.country}</span>
           {p.vip && (
             <span className="player-vip">
               <I.Crown className="gold" fill="currentColor" />
               {p.vip}
             </span>
           )}
-        </p>
+          </div>
+          <div>
+            <span className={p.blocked ? "danger" : "good"}>
+              {p.blocked ? <I.LockKeyhole /> : <I.Check />}
+              {p.blocked ? "Заблокирован" : "Активен"}
+            </span>
+            <span className={p.kyc === "Пройден" ? "good" : "warn"}>
+              {p.kyc === "Пройден" ? <I.Check /> : <I.Clock3 />}
+              KYC {p.kyc.toLowerCase()}
+            </span>
+          </div>
+        </div>
         <div className="balance">
           <span>
             Реальный
@@ -1343,8 +1411,8 @@ function Desk({
             Самоисключение до 30.06.2027. Финансовые операции запрещены.
           </Alert>
         )}
-        {t ? (
-          actions(t)
+        {tickets.some((t) => t.p === p) ? (
+          actions(p)
         ) : (
           <p className="muted">
             У игрока нет тикетов. Для корректировки или бонуса нужен тикет.
@@ -1412,18 +1480,23 @@ function Desk({
             </div>
             <h1 tabIndex={-1}>{t.title}</h1>
             <div className="row wraprow">
-              <Select
-                options={statuses}
-                name="Статус тикета"
-                value={statuses[t.s]}
-                on={(v) => change([t], v)}
-              />
+              {p.blocked ? (
+                <Tag value={statuses[t.s]} />
+              ) : (
+                <Select
+                  options={statuses}
+                  name="Статус тикета"
+                  positiveOption="Решён"
+                  value={statuses[t.s]}
+                  on={(v) => change([t], v)}
+                />
+              )}
               <span className={"priority p" + priorities.indexOf(t.priority)}>
                 <i />
                 {t.priority}
               </span>
               <span>{t.cat}</span>
-              {role >= 2 ? (
+              {role >= 2 && !p.blocked ? (
                 <Select
                   options={staff}
                   searchable
@@ -1438,7 +1511,7 @@ function Desk({
                     <I.UserRound />
                     {staff[t.a] || "Не назначен"}
                   </span>
-                  {role !== t.a && (
+                  {!p.blocked && role !== t.a && (
                     <Button
                       variant="outline"
                       onClick={() => change([t], staff[role], true)}
@@ -1477,7 +1550,7 @@ function Desk({
                   return item ? (
                     <Button
                       variant="link"
-                      className="link"
+                      className="link identifier"
                       key={k}
                       onClick={() =>
                         push(
@@ -1493,7 +1566,7 @@ function Desk({
                       {part}
                     </Button>
                   ) : (
-                    part
+                    referenceText(part)
                   );
                 })}
               </div>
@@ -1535,7 +1608,7 @@ function Desk({
               />
               <Button
                 variant="default"
-                className="primary end"
+                className={note ? "primary positive end" : "primary end"}
                 disabled={!text.trim()}
                 onClick={() =>
                   run(() => {
@@ -1558,7 +1631,7 @@ function Desk({
         <aside>
           <section>
             <PlayerHeading player={p} />
-            {summary(p, t)}
+            {summary(p)}
             <Button
               variant="link"
               className="link"
@@ -1587,7 +1660,9 @@ function Desk({
                     <span className="sr">{r.anomaly}</span>
                   </>
                 )}
-                {r.id} · {r.game}
+                <span>
+                  <span className="identifier">{r.id}</span> · {r.game}
+                </span>
                 <code className="end">{money(r.bet, p)}</code>
               </Button>
             )),
@@ -1601,7 +1676,9 @@ function Desk({
                 className="flat full"
                 onClick={() => push("Транзакция", x)}
               >
-                {x.id} · {x.type}
+                <span>
+                  <span className="identifier">{x.id}</span> · {x.type}
+                </span>
                 <code className="end">{money(x.sum, p)}</code>
               </Button>
             )),
@@ -1617,11 +1694,27 @@ function Desk({
                   className="link"
                   onClick={() => visit(x)}
                 >
-                  #{x.id} {x.title}
+                  <span>
+                    <span className="identifier">#{x.id}</span> {x.title}
+                  </span>
                 </Button>
               )),
           )}
-          {block(6, p.notes[0])}
+          {block(
+            6,
+            p.notes.some((x) => x.pinned) ? (
+              p.notes
+                .filter((x) => x.pinned)
+                .map((x, i) => (
+                  <p className="pinned-note" key={i}>
+                    <I.Pin aria-label="Закреплено" />
+                    <span>{referenceText(x.text)}</span>
+                  </p>
+                ))
+            ) : (
+              <span className="muted">Нет закреплённых заметок</span>
+            ),
+          )}
         </aside>
       </div>
     );
@@ -1653,27 +1746,22 @@ function Desk({
       );
     });
     return (
-      <>
-        <div className="row wraprow">
-          {sections.map((s, i) => (
-            <Button
-              variant="ghost"
-              aria-pressed={n === i}
-              className={n === i ? "chosen" : "flat"}
-              key={s}
-              onClick={() => {
-                Period("");
-                Status("");
-                S(stack.map((x) => (x.item === p ? { ...x, tab: i } : x)));
-              }}
-            >
-              {s}
-            </Button>
+      <Tabs.Root value={n} onValueChange={(i) => {
+        Period("");
+        Status("");
+        S(stack.map((x) => (x.item === p ? { ...x, tab: Number(i) } : x)));
+      }}>
+        <Tabs.List className="player-tabs" aria-label="Разделы карточки игрока" activateOnFocus>
+          {playerTabs.map((label, i) => (
+            <Tabs.Tab className="flat" key={label} value={i} title={sections[i]}>
+              {label}
+            </Tabs.Tab>
           ))}
-        </div>
+        </Tabs.List>
+        <Tabs.Panel key={n} value={n}>
         {!n ? (
           <>
-            {summary(p, ts[0])}
+            {summary(p)}
             <p>
               {p.email} · {p.phone}
             </p>
@@ -1686,9 +1774,26 @@ function Desk({
           </p>
         ) : n === 6 ? (
           p.notes.map((x, i) => (
-            <p key={i} className="note msg">
-              {x}
-            </p>
+            <div key={i} className="note msg player-note">
+              <span>{referenceText(x.text)}</span>
+              <Button
+                variant="ghost"
+                className="flat"
+                aria-label="Закрепить заметку"
+                aria-pressed={x.pinned}
+                title={x.pinned ? "Открепить заметку" : "Закрепить заметку"}
+                onClick={() =>
+                  run(
+                    () => {
+                      x.pinned = !x.pinned;
+                    },
+                    x.pinned ? "Заметка откреплена" : "Заметка закреплена",
+                  )
+                }
+              >
+                {x.pinned ? <I.PinOff /> : <I.Pin />}
+              </Button>
+            </div>
           ))
         ) : (
           <>
@@ -1744,7 +1849,7 @@ function Desk({
                 n === 7 ? staff[x.actor] : x.id,
                 <div className="detail">
                   {n === 7
-                    ? x.detail
+                    ? referenceText(x.detail)
                     : n === 5
                       ? x.title
                       : n === 2
@@ -1777,31 +1882,66 @@ function Desk({
             />
           </>
         )}
-      </>
+        </Tabs.Panel>
+      </Tabs.Root>
     );
   }
-  function existing(id) {
-    return id && requests.find((x) => x.rid === id && x.status !== "Отклонена");
+  function existing(id: string) {
+    if (!id) return;
+    const round = rounds.find((x) => x.id === id);
+    return requests.find(
+      (x) =>
+        x.rid === id &&
+        (x.status === "Ожидает" ||
+          (round && !difference(round) && x.status !== "Отклонена")),
+    );
   }
-  function reconcile(r) {
+  function reconcile(r: Round) {
     return (
-      <p className={r.win !== r.paid ? "alert" : "note msg"}>
-        Провайдер · {money(r.win, r.p)}　Кошелёк · {money(r.paid, r.p)}
+      <p className={difference(r) ? "alert" : "note msg"}>
+        Провайдер · <code>{money(r.win, r.p)}</code>　Кошелёк ·{" "}
+        <code>{money(r.paid, r.p)}</code>
         <br />
-        Расхождение {money(r.win - r.paid, r.p)}
+        Расхождение <code>{money(difference(r), r.p)}</code>
       </p>
     );
   }
   function round(r: Data["rounds"][number]) {
     const { p } = r,
       req = existing(r.id),
-      rollback = r.status === "Отменён",
+      rollback = r.callbacks.some((x) => x.type === "rollback"),
       stuck = r.anomaly === "Раунд завис" || r.status === "В процессе",
-      missing = r.win !== r.paid;
+      missing = difference(r) > 0;
+    const steps = [
+      { label: "Ставка", time: r.time, amount: r.bet, source: "Платформа" },
+      {
+        label: rollback ? "Возврат" : "Результат",
+        time: stuck ? null : r.time,
+        amount: r.win,
+        source: "Провайдер",
+      },
+      {
+        label: "Выплата",
+        time: stuck ? null : r.time,
+        amount: r.initialPaid,
+        source: "Кошелёк",
+      },
+      ...requests
+        .filter(
+          (x) => x.rid === r.id && ["Одобрена", "Применена"].includes(x.status),
+        )
+        .reverse()
+        .map((x) => ({
+          label: "Корректировка №" + x.id,
+          time: x.appliedAt,
+          amount: x.amount,
+          source: "Кошелёк",
+        })),
+    ];
     return (
       <>
         <h2>
-          {r.id} · {r.game}
+          <span className="identifier">{r.id}</span> · {r.game}
         </h2>
         {r.provider} · {p.brand} · {r.time} <Tag value={r.status} />
         <p>
@@ -1822,12 +1962,7 @@ function Desk({
             title={
               p.blocked ? "Самоисключение" : !missing ? "Нет расхождения" : ""
             }
-            onClick={() =>
-              start(
-                ticket?.p === p ? ticket : tickets.find((t) => t.p === p)!,
-                r,
-              )
-            }
+            onClick={() => start(p, r)}
           >
             Создать корректировку
           </Button>
@@ -1841,77 +1976,88 @@ function Desk({
         )}
         <h3>Хронология</h3>
         <Table
-          values={["Ставка", rollback ? "Возврат" : "Результат", "Выплата"].map(
-            (x, i) => [
-              x,
-              i && stuck ? null : r.time,
-              [r.bet, r.win, r.paid][i],
-              ["Платформа", "Провайдер", "Кошелёк"][i],
-            ],
-          )}
+          values={steps.map((x) => [x.label, x.time, x.amount, x.source])}
           amountColumn={2}
           heads={["Шаг", "Время", "Сумма", "Источник"]}
-          rows={["Ставка", rollback ? "Возврат" : "Результат", "Выплата"].map(
-            (x, i) => [
-              x,
-              i && stuck ? "Ожидание" : r.time,
-              money([r.bet, r.win, r.paid][i], p),
-              ["Платформа", "Провайдер", "Кошелёк"][i],
-            ],
-          )}
+          rows={steps.map((x) => [
+            x.label,
+            x.time ?? "Ожидание",
+            money(x.amount, p),
+            x.source,
+          ])}
         />
         <h3>Журнал колбэков</h3>
-        {(stuck ? ["bet"] : ["bet", rollback ? "rollback" : "win"]).map(
-          (x, i) => (
-            <Collapsible key={x}>
-              <CollapsibleTrigger>
-                <I.ChevronRight />
-                <span>
-                  {x} · {r.time} · HTTP{" "}
-                  <span className={i && missing ? "danger" : "good"}>
-                    {i && missing ? "504 Timeout" : "200"}
-                  </span>{" "}
-                  · Повторов{" "}
-                  {i && missing ? 3 : r.anomaly.startsWith("Дубль") ? 1 : 0}
-                </span>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <pre>
-                  {JSON.stringify(
-                    { type: x, round: r.id, amount: i ? r.win : r.bet },
-                    null,
-                    2,
-                  )}
-                </pre>
-              </CollapsibleContent>
-            </Collapsible>
-          ),
-        )}
+        {r.callbacks.map((x) => (
+          <Collapsible key={x.type}>
+            <CollapsibleTrigger>
+              <I.ChevronRight />
+              <span>
+                {x.type} · {x.time} · HTTP{" "}
+                <span className={x.http === "200" ? "good" : "danger"}>
+                  {x.http}
+                </span>{" "}
+                · Повторов {x.retries}
+              </span>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <pre>
+                {JSON.stringify(
+                  { type: x.type, round: r.id, amount: x.amount },
+                  null,
+                  2,
+                )}
+              </pre>
+            </CollapsibleContent>
+          </Collapsible>
+        ))}
       </>
     );
   }
+  function operationError(
+    p: Player,
+    type: string,
+    wallet: string,
+    amount: number,
+    rid: string,
+  ) {
+    if (p.blocked) return "Самоисключение. Финансовые операции запрещены.";
+    const balance = wallet === "cash" ? p.cash : p.bonus;
+    if (type === "Списание" && cents(balance) < cents(amount))
+      return "Недостаточно средств. Доступно " + money(balance, p) + ".";
+    if (!rid) return "";
+    const rd = rounds.find((x) => x.id === rid && x.p === p);
+    if (!rd || difference(rd) <= 0) return "Нет расхождения по раунду.";
+    if (wallet !== "cash" || type !== "Начисление")
+      return "Для выплаты по раунду выберите начисление на реальный кошелёк. Для другой операции уберите привязку к раунду.";
+    if (amount > difference(rd))
+      return "Остаток к выплате по раунду — " + money(difference(rd), p) + ".";
+    return "";
+  }
   function apply(r: Request) {
     const p = r.t.p;
+    const error = operationError(p, r.type, r.wallet, r.amount, r.rid);
+    if (error) return error;
+    r.appliedAt = date();
     if (r.type !== "Фриспины") {
       const key = r.wallet === "cash" ? "cash" : "bonus",
         sum = r.type === "Списание" ? -r.amount : r.amount;
-      p[key] = Math.round((p[key] + sum) * 100) / 100;
+      p[key] = (cents(p[key]) + cents(sum)) / 100;
       db.tx.unshift({
         p,
         id: "TX-" + (95000 + db.tx.length),
         sum,
         type: r.type,
-        time: date(),
+        time: r.appliedAt,
         method: key === "cash" ? "Реальный" : "Бонусный",
         status: "Выполнена",
       });
       const rd = rounds.find((x) => x.id === r.rid);
       if (rd && key === "cash") {
-        rd.paid += sum;
-        if (rd.win === rd.paid) {
+        rd.paid = (cents(rd.paid) + cents(sum)) / 100;
+        if (!difference(rd)) {
           rd.anomaly = "";
           rd.status = "Завершён";
-        }
+        } else rd.anomaly = "Частичная выплата";
       }
     }
   }
@@ -1926,8 +2072,11 @@ function Desk({
           : limit
             ? "Требует Head"
             : "";
+    const approvalError =
+      why || operationError(r.t.p, r.type, r.wallet, r.amount, r.rid);
     const decide = (yes: boolean) =>
       ask({
+        positive: yes,
         text:
           (yes ? "Одобрить" : "Отклонить") +
           " заявку №" +
@@ -1942,11 +2091,16 @@ function Desk({
         go: () =>
           run(
             () => {
-              if (r.status !== "Ожидает") return;
+              if (r.status !== "Ожидает") return "Заявка уже обработана";
+              if (why) return why;
+              if (!yes && !comment.trim()) return "Укажите причину отклонения";
+              if (yes) {
+                const error = apply(r);
+                if (error) return error;
+              }
               r.status = yes ? "Одобрена" : "Отклонена";
               r.decision = staff[role] + " · " + comment;
               r.unread = true;
-              if (yes) apply(r);
               record(r.t, yes ? "Заявка одобрена" : "Заявка отклонена", {
                 request: r,
                 description: "№" + r.id + (comment ? " · " + comment : ""),
@@ -1959,7 +2113,8 @@ function Desk({
     return (
       <>
         <h2>
-          №{r.id} · {r.type} · {amount(r)}
+          <span className="identifier">№{r.id}</span> · {r.type} ·{" "}
+          <span className="identifier">{amount(r)}</span>
         </h2>
         <Tag value={label(r)} />
         <p>
@@ -1973,7 +2128,9 @@ function Desk({
           {r.reason} {r.terms}
         </p>
         <Button variant="link" className="link" onClick={() => visit(r.t)}>
-          Тикет #{r.t.id} · {r.t.title}
+          <span>
+            Тикет <span className="identifier">#{r.t.id}</span> · {r.t.title}
+          </span>
         </Button>
         {rd && (
           <>
@@ -1982,7 +2139,7 @@ function Desk({
               className="link round-ref"
               onClick={() => push("Раунд", rd)}
             >
-              {rd.id}
+              <span className="identifier">{rd.id}</span>
             </Button>
             {reconcile(rd)}
           </>
@@ -1998,24 +2155,24 @@ function Desk({
                 onChange={(e) => H(e.target.value)}
               />
             </label>
-            {why && (
+            {approvalError && (
               <Alert variant="destructive" className="alert">
-                {why}
+                {approvalError}
               </Alert>
             )}
             <div className="row">
               <Button
                 variant="default"
-                title={why}
-                className="primary"
-                disabled={!!why}
+                title={approvalError}
+                className="primary positive"
+                disabled={!!approvalError}
                 onClick={() => decide(true)}
               >
                 Одобрить
               </Button>
               <Button
                 variant="outline"
-                title={why || "Укажите причину"}
+                title={why || (!comment.trim() ? "Укажите причину" : "")}
                 disabled={!!why || !comment.trim()}
                 onClick={() => decide(false)}
               >
@@ -2032,11 +2189,15 @@ function Desk({
 
   function editor() {
     const { t, type, value, wallet, rid, reason, text, x, days, bonus } = form,
-      p: Player = t.p,
+      p: Player = form.p,
+      choices: Ticket[] = form.choices,
       n = Number(String(value).replace(",", ".")),
       fs = type === "Фриспины",
       before = wallet === "cash" ? p.cash : p.bonus,
-      after = before + (fs ? 0 : type === "Списание" ? -n : n),
+      after =
+        (cents(before) +
+          (fs ? 0 : type === "Списание" ? -cents(n) : cents(n))) /
+        100,
       validSum =
         n > 0 &&
         n <= 1e9 &&
@@ -2045,11 +2206,13 @@ function Desk({
       direct = role > 0 && n <= [0, 100, 1000, Infinity][role],
       cta = direct ? "Применить" : "Отправить на апрув",
       dup = existing(rid),
+      error = !dup && validSum ? operationError(p, type, wallet, n, rid) : "",
       terms = bonus ? "x" + x + " · " + days + " дн." : "";
     const update = (k, v) => U({ ...form, [k]: v });
     const invalid =
+      !t ||
       !validSum ||
-      after < 0 ||
+      error ||
       !reason ||
       (!bonus && text.trim().length < 20) ||
       p.blocked ||
@@ -2058,8 +2221,10 @@ function Desk({
         (!(x >= 0 && x !== "") ||
           !(days > 0 && Number.isInteger(+days)) ||
           (fs && !Number.isInteger(n))));
+    const positive = direct && type !== "Списание";
     const submit = () =>
       ask({
+        positive,
         text:
           cta +
           " · " +
@@ -2077,24 +2242,32 @@ function Desk({
         go: () =>
           run(
             () => {
-              if (existing(rid)) return;
-              const r = {
+              if (!t || t.p !== p) return "Выберите тикет игрока";
+              if (existing(rid))
+                return "Корректировка по раунду уже существует";
+              const invalidOperation = operationError(p, type, wallet, n, rid);
+              if (invalidOperation) return invalidOperation;
+              const r: Request = {
                 id: db.requests[0].id + 1,
                 t,
                 amount: n,
                 owner: role,
                 type,
                 wallet,
-                reason: reason + " · " + text,
+                reason: [reason, text.trim()].filter(Boolean).join(" · "),
                 rid,
                 time: date(),
                 status: direct ? "Применена" : "Ожидает",
+                appliedAt: "",
                 decision: "",
                 terms,
                 unread: false,
               };
+              if (direct) {
+                const failure = apply(r);
+                if (failure) return failure;
+              }
               db.requests.unshift(r);
-              if (direct) apply(r);
               record(t, direct ? "Операция выполнена" : "Отправлено на апрув", {
                 request: r,
                 description: "№" + r.id + " · " + type + " · " + r.reason,
@@ -2107,8 +2280,31 @@ function Desk({
     return (
       <div className="form">
         <h2>
-          {p.name} · #{t.id}
+          {p.name} ·{" "}
+          <span className="identifier">
+            {form.chooseTicket ? p.id : "#" + t.id}
+          </span>
         </h2>
+        {form.chooseTicket && (
+          <label>
+            Тикет
+            <Select
+              name="Тикет"
+              label="Выберите обращение"
+              value={t ? String(t.id) : ""}
+              options={choices.map((x) => String(x.id))}
+              labels={Object.fromEntries(
+                choices.map((x) => [x.id, "#" + x.id + " · " + x.title]),
+              )}
+              on={(id) =>
+                update(
+                  "t",
+                  choices.find((x) => x.id === Number(id)),
+                )
+              }
+            />
+          </label>
+        )}
         <div className="fields">
           <label>
             {bonus ? "Тип бонуса" : "Направление"}
@@ -2232,24 +2428,32 @@ function Desk({
         <div className="preview" aria-live="polite">
           <b>
             {wallet === "cash" ? "Реальный" : "Бонусный"} баланс ·{" "}
-            {money(before, p)}
-            {validSum && !fs && after >= 0 && " → " + money(after, p)}
+            <span className="identifier">
+              {money(before, p)}
+              {validSum && !fs && !error && " → " + money(after, p)}
+            </span>
           </b>
-          {after < 0 && <span className="danger">Недостаточно средств</span>}
+          {error && (
+            <span className="danger" role="alert">
+              {error}
+            </span>
+          )}
           {fs && "Для расчёта порога 1 FS = € 1"}
           <p>
             {!validSum
               ? "Укажите " +
                 (fs ? "количество фриспинов" : "сумму") +
                 ", чтобы проверить условия апрува."
-              : direct
-                ? "Будет применено сразу"
-                : "Потребуется апрув · " + (n > 1000 ? "Head" : "Тимлид")}
+              : error
+                ? ""
+                : direct
+                  ? "Будет применено сразу"
+                  : "Потребуется апрув · " + (n > 1000 ? "Head" : "Тимлид")}
           </p>
         </div>
         <Button
           variant="default"
-          className="primary"
+          className={positive ? "primary positive" : "primary"}
           disabled={!!invalid}
           onClick={submit}
         >
@@ -2270,9 +2474,10 @@ function Desk({
         return (
           <>
             <h2>
-              {x.id} · {x.type}
+              <span className="identifier">{x.id}</span> · {x.type}
             </h2>
-            {money(x.sum, x.p)} · {x.method} · EXT-{x.id}
+            <code>{money(x.sum, x.p)}</code> · {x.method} ·{" "}
+            <code>EXT-{x.id}</code>
             <h3>Хронология</h3>
             <p>{x.time} · Создана</p>
             {x.time} · <Tag value={x.status} />
@@ -2553,7 +2758,7 @@ function Desk({
                   className="flat full result"
                   onClick={x.go}
                 >
-                  {x.title}
+                  <span>{referenceText(x.title)}</span>
                 </Button>
               ))}
             </>
@@ -2586,7 +2791,7 @@ function Desk({
       )}
       {confirm && (
         <Modal small title="Подтверждение" close={() => ask(null)}>
-          <p className="confirm-body">{confirm.text}</p>
+          <p className="confirm-body">{referenceText(confirm.text)}</p>
           <div className="row confirm-actions">
             <Button
               variant="outline"
@@ -2600,7 +2805,7 @@ function Desk({
             </Button>
             <Button
               variant="default"
-              className="primary"
+              className={confirm.positive ? "primary positive" : "primary"}
               onClick={() => {
                 ask(null);
                 confirm.go();

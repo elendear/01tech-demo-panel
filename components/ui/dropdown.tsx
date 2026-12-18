@@ -23,6 +23,7 @@ type Props = {
   disabled?: boolean;
   searchable?: boolean;
   labels?: Record<string, string>;
+  positiveOption?: string;
 };
 
 const placement = {
@@ -40,6 +41,7 @@ export function Select({
   disabled,
   searchable,
   labels = {},
+  positiveOption,
 }: Props) {
   const { ref, container } = usePortal();
   const items = label ? ["", ...options] : options;
@@ -116,7 +118,7 @@ export function Select({
                   key={x}
                   value={x}
                   label={display(x)}
-                  className="drop-item"
+                    className={x === positiveOption ? "drop-item positive" : "drop-item"}
                 >
                   <S.ItemText>{display(x)}</S.ItemText>
                   <S.ItemIndicator>
@@ -139,6 +141,7 @@ export function ActionMenu({
   value,
   children,
   onLogout,
+  positiveOption,
 }: Props & { children?: ReactNode; onLogout?: () => void }) {
   const { ref, container } = usePortal();
   return (
@@ -179,7 +182,7 @@ export function ActionMenu({
               </Menu.RadioGroup>
             ) : (
               options.map((x) => (
-                <Menu.Item key={x} className="drop-item" onClick={() => on(x)}>
+                <Menu.Item key={x} className={x === positiveOption ? "drop-item positive" : "drop-item"} onClick={() => on(x)}>
                   {x}
                 </Menu.Item>
               ))

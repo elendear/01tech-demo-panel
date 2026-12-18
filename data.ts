@@ -124,11 +124,15 @@ export function seed() {
     bonus: 50,
     unit: i === 1 ? "SEK" : "€",
     notes: [
-      [
-        "Предпочитает общение по почте.",
-        "Самоисключение до 30.06.2027",
-        "Проверять условия VIP-акций",
-      ][i] || "Язык общения — английский.",
+      {
+        pinned: true,
+        text:
+          [
+            "Предпочитает общение по почте.",
+            "Самоисключение до 30.06.2027",
+            "Проверять условия VIP-акций",
+          ][i] || "Язык общения — английский.",
+      },
     ],
   }));
   const tickets = [
@@ -149,6 +153,8 @@ export function seed() {
     "Подтверждение адреса",
   ].map((title, i) => {
     const p = players[[0, 3, 1, 5, 2, 7, 4, 6, 8, 9, 0, 2, 3, 4, 1][i]];
+    const priority =
+      priorities[[0, 0, 0, 1, 1, 1, 2, 0, 1, 2, 1, 2, 2, 1, 2][i]];
     return {
       id: 4821 - i,
       title,
@@ -156,7 +162,9 @@ export function seed() {
       s: [1, 3, 0, 0, 1, 2, 0, 3, 1, 0, 2, 1, 4, 4, 4][i],
       a: [1, 0, -1, -1, 1, 2, -1, 1, 0, -1, 2, 1, 0, 1, 0][i],
       cat: cats[[2, 1, 6, 0, 3, 4, 3, 2, 5, 6, 0, 5, 1, 3, 4][i]],
-      priority: priorities[[0, 0, 0, 1, 1, 1, 2, 0, 1, 2, 1, 2, 2, 1, 2][i]],
+      priority,
+      slaDuration:
+        priority === "Высокий" ? 3600 : priority === "Средний" ? 7200 : 14400,
       sla: [
         -832, -302, 156, 391, 636, 1190, 1610, 1830, 2491, 3521, 4532, 6650, 0,
         0, 0,
@@ -194,17 +202,35 @@ export function seed() {
                   ? "Rollback без компенсации"
                   : "",
         win = n === 0 ? 640 : n === 18 ? 25 : (j % 3) * 12;
+      const time = date(32 + j * 499);
+      const bet = n === 18 ? 25 : 10 + j;
+      const paid = anomaly ? 0 : win;
+      const waiting = n === 54 || j === 1;
+      const callbacks = (
+        waiting ? ["bet"] : ["bet", n === 18 ? "rollback" : "win"]
+      ).map((type, index) => {
+        const timeout = index === 1 && win !== paid;
+        return {
+          type,
+          time,
+          amount: index ? win : bet,
+          http: timeout ? "504 Timeout" : "200",
+          retries: timeout ? 3 : n === 36 && index === 1 ? 1 : 0,
+        };
+      });
       return {
         p,
         id: "R-" + (884261 - n),
         game: games[n % 7],
         provider: providers[n % 3],
-        time: date(32 + j * 499),
+        time,
+        callbacks,
+        initialPaid: paid,
         j,
         anomaly,
         win,
-        paid: anomaly ? 0 : win,
-        bet: n === 18 ? 25 : 10 + j,
+        paid,
+        bet,
         status:
           n === 18
             ? "Отменён"
@@ -240,6 +266,7 @@ export function seed() {
     rid: "",
     time: date(15 + i),
     status: "Ожидает",
+    appliedAt: "",
     decision: "",
     terms: i ? "" : "x10 · 7 дней",
     unread: false,

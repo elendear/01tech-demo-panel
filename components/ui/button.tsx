@@ -51,6 +51,7 @@ function Button({
     <Hint text={title}>
       <ButtonPrimitive
         data-slot="button"
+        focusableWhenDisabled={Boolean(title)}
         className={cn(buttonVariants({ variant, size, className }))}
         {...props}
       />

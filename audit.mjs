@@ -47,7 +47,13 @@ try {
     );
     for (const selector of ["header", ".box", "table", "th"])
       assert.equal(colors[selector], colors[".app"]);
-    assert.notEqual(colors.nav, colors[".app"]);
+    assert.equal(colors.nav, colors[".app"]);
+    assert.ok(await el("nav").evaluate((node) => {
+      const style = getComputedStyle(node);
+      return style.borderRightWidth === "1px" &&
+        style.borderRightStyle === "solid" &&
+        style.borderRightColor === getComputedStyle(document.querySelector("header")).borderBottomColor;
+    }));
     console.log(theme, colors[".app"], "nav", colors.nav);
     await click(".theme");
     await p.emulateMedia({ colorScheme: theme === "dark" ? "light" : "dark" });
@@ -197,15 +203,15 @@ try {
       [6, "notes"],
       [7, "player-audit"],
     ]) {
-      await el("dialog .wraprow button").nth(i).click();
+      await el("dialog .player-tabs [role=tab]").nth(i).click();
       await check(name);
     }
-    await by("Кошелёк и транзакции");
+    await by("Кошелёк");
     await check("wallet");
     await click("dialog tbody tr");
     await check("transaction");
     await esc();
-    await by("Игровая история");
+    await by("Раунды");
     await check("history");
     await choose(el("dialog .drop-trigger").first(), "За сутки");
     await by("R-884261");

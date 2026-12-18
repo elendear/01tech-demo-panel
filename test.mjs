@@ -30,7 +30,7 @@ try {
   await click("#4821");
   await sel("textarea").fill("черновик");
   await click("Открыть полную карточку");
-  await click("Игровая история");
+  await click("Раунды");
   await click("R-884261");
   await esc();
   await esc();
