@@ -22,6 +22,8 @@ async function verify(colorScheme) {
   const click = (s) => text(s).click();
   const role = (index) => choose(el("header .user"), index);
   const reset = async () => {
+    // Isolate independent cases in this test browser.
+    await p.evaluate(() => localStorage.clear());
     await p.reload();
     await el("tbody").waitFor();
   };

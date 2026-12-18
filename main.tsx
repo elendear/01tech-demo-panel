@@ -1,3 +1,13 @@
+import {
+  loadDesk,
+  saveDesk,
+  readPreference,
+  savePreference,
+  resetDemo,
+  snapshotKey,
+  type Sort,
+  type Panel,
+} from "./storage";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs } from "@base-ui/react/tabs";
 import { Switch } from "@/components/ui/switch";
@@ -7,7 +17,7 @@ import {
   CollapsibleTrigger,
   CollapsibleContent,
 } from "@/components/ui/collapsible";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Hint, TooltipProvider } from "@/components/ui/tooltip";
 import "./theme.css";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -79,7 +89,16 @@ const decimal = new Intl.NumberFormat("ru-RU", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-const playerTabs = ["Обзор", "Кошелёк", "Раунды", "Бонусы", "Лимиты", "Тикеты", "Заметки", "Аудит"];
+const playerTabs = [
+  "Обзор",
+  "Кошелёк",
+  "Раунды",
+  "Бонусы",
+  "Лимиты",
+  "Тикеты",
+  "Заметки",
+  "Аудит",
+];
 const money = (n: number, p: Player) => p.unit + "\u00a0" + decimal.format(n);
 type Round = Data["rounds"][number];
 const cents = (value: number) => Math.round(value * 100);
@@ -153,7 +172,6 @@ function Tag({ value }) {
   );
 }
 
-type Sort = { column: number; direction: 1 | -1 };
 type Cell = string | number | null;
 const collator = new Intl.Collator("ru", {
   numeric: true,
@@ -173,6 +191,7 @@ function compare(a: Cell, b: Cell, direction: number) {
   );
 }
 function Table({
+  widths = undefined as number[] | undefined,
   values = undefined as Cell[][] | undefined,
   controlled = undefined as Sort | undefined,
   onSort = undefined as ((s: Sort) => void) | undefined,
@@ -182,7 +201,15 @@ function Table({
   open = null as null | ((i: number) => void),
   cursor = -1,
 }) {
-  const [local, setLocal] = state<Sort>({ column: -1, direction: 1 });
+  const sortKey =
+    "sort." + heads.filter((x: unknown) => typeof x === "string").join("|");
+  const [local, updateLocal] = state<Sort>(() =>
+    readPreference(sortKey, { column: -1, direction: 1 }),
+  );
+  function setLocal(next: Sort) {
+    savePreference(sortKey, next);
+    updateLocal(next);
+  }
   const { column, direction } = controlled ?? local;
   const indices = rows.map((_, i) => i);
   if (!controlled && column >= 0)
@@ -197,6 +224,11 @@ function Table({
   return (
     <div className="scroll">
       <DataTable>
+        {widths && (
+          <colgroup>
+            {widths.map((width, i) => <col key={i} style={{width: width + "%"}} />)}
+          </colgroup>
+        )}
         <TableHeader>
           <TableRow>
             {heads.map((h, i) => (
@@ -386,7 +418,6 @@ function Modal({
     </dialog>
   );
 }
-type Panel = { kind: string; item: any; tab?: number };
 const slaRanges = [
   "Просрочено",
   "До 5 мин",
@@ -432,12 +463,17 @@ const updates = [
 import { Login, useDemoSession } from "./login";
 function App() {
   const { signedIn, change } = useDemoSession();
-  const [manualTheme, theme] = state<boolean | null>(null),
+  const [manualTheme, theme] = state<boolean | null>(() =>
+      readPreference("theme", null),
+    ),
     [systemDark, setSystemDark] = state(
       () => matchMedia("(prefers-color-scheme: dark)").matches,
     ),
     dark = manualTheme ?? systemDark,
-    toggle = () => theme(!dark);
+    toggle = () => {
+      savePreference("theme", !dark);
+      theme(!dark);
+    };
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const sync = () => setSystemDark(media.matches);
@@ -459,50 +495,67 @@ function Desk({
   toggle: () => void;
   logout: () => void;
 }) {
-  const [db, set] = state(seed),
-    [page, pg] = state(0),
-    [ticket, focus] = state<Ticket | null>(null),
-    [role, roleTo] = state(1),
-    [brand, brandTo] = state(""),
-    [palette, setPalette] = state<Record<string, string>>({
-      "": "#ff681c",
-      NordBet: "#64a6ff",
-      LuckyFjord: "#36cba0",
-    }),
+  const [saved] = state(loadDesk);
+  const [startedAt] = state(() => saved?.startedAt ?? Date.now());
+  const elapsed = () =>
+    Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+  const [storageFailed, setStorageFailed] = state(false);
+  const [db, set] = state(() => saved?.db ?? seed()),
+    [page, pg] = state(saved?.page ?? 0),
+    [ticket, focus] = state<Ticket | null>(saved?.ticket ?? null),
+    [role, roleTo] = state(saved?.role ?? 1),
+    [brand, brandTo] = state(saved?.brand ?? ""),
+    [palette, setPalette] = state<Record<string, string>>(
+      saved?.palette ?? {
+        "": "#ff681c",
+        NordBet: "#64a6ff",
+        LuckyFjord: "#36cba0",
+      },
+    ),
     color = palette[brand],
-    [tab, tabTo] = state(0),
-    [filters, F] = state<Record<string, string>>({}),
-    [checked, setChecked] = state<number[]>([]),
-    [cursor, K] = state(-1),
-    [stack, S] = state<Panel[]>([]),
-    [popup, P] = state(""),
-    [query, Q] = state(""),
+    [tab, tabTo] = state(saved?.tab ?? 0),
+    [filters, F] = state<Record<string, string>>(saved?.filters ?? {}),
+    [checked, setChecked] = state<number[]>(saved?.checked ?? []),
+    [cursor, K] = state(saved?.cursor ?? -1),
+    [stack, S] = state<Panel[]>(saved?.stack ?? []),
+    [popup, P] = state(saved?.popup ?? ""),
+    [query, Q] = state(saved?.query ?? ""),
     [toast, T] = state(""),
     [busy, B] = state(false),
-    [fail, Fail] = state(false),
-    [showTools, setTools] = state(false),
-    [seen, setSeen] = state<number[]>([]),
-    [draft, D] = state<Record<number, string>>({}),
-    [note, N] = state(false),
-    [extra, E] = state(false),
-    [clock, tick] = state(0),
+    [fail, Fail] = state(saved?.fail ?? false),
+    [showTools, setTools] = state(saved?.showTools ?? false),
+    [seen, setSeen] = state<number[]>(saved?.seen ?? []),
+    [draft, D] = state<Record<number, string>>(saved?.draft ?? {}),
+    [note, N] = state(saved?.note ?? false),
+    [extra, E] = state(saved?.extra ?? false),
+    [clock, tick] = state(elapsed),
     [confirm, ask] = state<{
       text: string;
       positive?: boolean;
       go: () => void;
     } | null>(null),
-    [comment, H] = state(""),
-    [form, U] = state<any>({}),
-    [period, Period] = state(""),
-    [status, Status] = state(""),
-    [updated, setUpdated] = state(() => date().slice(-5)),
+    [comment, H] = state(saved?.comment ?? ""),
+    [form, U] = state<any>(saved?.form ?? {}),
+    [period, Period] = state(saved?.period ?? ""),
+    [status, Status] = state(saved?.status ?? ""),
+    [updated, setUpdated] = state(() => saved?.updated ?? date().slice(-5)),
     [loading, L] = state(true);
 
   const retry = useRef<null | (() => void)>(null);
   useEffect(() => {
-    const timer = setInterval(() => tick((v) => v + 1), 1000);
+    const sync = () => tick(elapsed());
+    const timer = setInterval(sync, 1000);
+    document.addEventListener("visibilitychange", sync);
+    const reset = (e: StorageEvent) => {
+      if (e.key === snapshotKey && e.newValue === null) location.reload();
+    };
+    window.addEventListener("storage", reset);
     setTimeout(() => L(false), 380);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("storage", reset);
+    };
   }, []);
   useEffect(() => {
     if (toast && !retry.current) {
@@ -537,16 +590,16 @@ function Desk({
       T(msg);
     }, 380);
   }
-  const anchor = useRef<number | null>(null);
+  const anchor = useRef<number | null>(saved?.anchor ?? null);
   function resetSelection() {
     anchor.current = null;
     setChecked([]);
   }
-  function clear() {
+  function clear(keepExpanded = false) {
     F({});
     resetSelection();
     K(-1);
-    E(false);
+    if (!keepExpanded) E(false);
   }
   function home(i = 0) {
     retry.current = null;
@@ -616,9 +669,10 @@ function Desk({
       resetSelection();
       K(-1);
     },
-    pick = (k, options) => (
+    pick = (k, options, label = "Все статусы") => (
       <Select
         key={k}
+        name={k}
         searchable={[
           "Игра",
           "Исполнитель",
@@ -626,14 +680,76 @@ function Desk({
           "Инициатор",
           "Действие",
         ].includes(k)}
-        label={k}
+        label={label}
         options={options}
         value={f[k]}
         on={(v) => filter(k, v)}
       />
     );
   const playerText = (p) => [p.id, p.name, p.email, p.phone].join(" ");
-  const [sort, setSort] = state<Sort>({ column: 9, direction: 1 });
+  const [sort, setSort] = state<Sort>(
+    saved?.sort ?? { column: 9, direction: 1 },
+  );
+  React.useLayoutEffect(() => {
+    setStorageFailed(
+      !saveDesk({
+        db,
+        startedAt,
+        anchor: anchor.current,
+        page,
+        ticket,
+        role,
+        brand,
+        palette,
+        tab,
+        filters,
+        checked,
+        cursor,
+        stack,
+        popup,
+        query,
+        fail,
+        showTools,
+        seen,
+        draft,
+        note,
+        extra,
+        comment,
+        form,
+        period,
+        status,
+        updated,
+        sort,
+      }),
+    );
+  }, [
+    db,
+    startedAt,
+    page,
+    ticket,
+    role,
+    brand,
+    palette,
+    tab,
+    filters,
+    checked,
+    cursor,
+    stack,
+    popup,
+    query,
+    fail,
+    showTools,
+    seen,
+    draft,
+    note,
+    extra,
+    comment,
+    form,
+    period,
+    status,
+    updated,
+    sort,
+  ]);
   const ticketValues = (t: Ticket) => [
     null,
     t.id,
@@ -845,6 +961,7 @@ function Desk({
       return (
         <Table
           cursor={cursor}
+          widths={[3.5, 6, 14, 11.5, 8, 11, 9, 10, 10, 8, 9]}
           controlled={sort}
           onSort={(next) => {
             setSort(next);
@@ -916,6 +1033,7 @@ function Desk({
       return (
         <Table
           amountColumn={6}
+          widths={[17, 11, 12, 24, 9, 6, 10, 11]}
           heads={[
             "Игрок",
             "Бренд",
@@ -942,7 +1060,16 @@ function Desk({
             p.country,
             p.email,
             p.vip || "—",
-            <Tag value={p.kyc} />,
+            <Hint text={p.kyc}>
+              <span
+                role="img"
+                tabIndex={0}
+                aria-label={p.kyc}
+                className={p.kyc === "Пройден" ? "kyc-icon good" : "kyc-icon warn"}
+              >
+                {p.kyc === "Пройден" ? <I.Check /> : <I.Eye />}
+              </span>
+            </Hint>,
             money(p.cash, p),
             <Tag value={p.blocked ? "Самоисключение" : "Активен"} />,
           ])}
@@ -1011,6 +1138,7 @@ function Desk({
       return (
         <Table
           amountColumn={3}
+          widths={[5, 14, 14, 13, 13, 8, 10, 10, 13]}
           heads={[
             "№",
             "Тип",
@@ -1063,10 +1191,11 @@ function Desk({
         ok("Сотрудник", staff[l.actor]) &&
         ok("Действие", l.action),
     );
-    const showAmount = list.some((l) => l.operation);
+    const showAmount = logs.some((l) => l.operation);
     return (
       <Table
         amountColumn={showAmount ? 6 : -1}
+        widths={showAmount ? [10, 12, 13, 16, 8, 19, 12, 10] : [10, 12, 13, 16, 8, 31, 10]}
         heads={[
           "Время",
           "Сотрудник",
@@ -1111,7 +1240,7 @@ function Desk({
   const excluded = visibleChecked.length - selected.length;
   function listPage() {
     return (
-      <main key={page}>
+      <main key={page} className={["tickets", "players", "rounds", "approvals", "", "audit"][page]}>
         <div className="row title">
           <h1>{pages[page]}</h1>
           <span className="total">
@@ -1187,8 +1316,8 @@ function Desk({
             {!page ? (
               <>
                 {pick("Статус", statuses)}
-                {pick("Приоритет", priorities)}
-                {pick("Категория", cats)}
+                {pick("Приоритет", priorities, "Все приоритеты")}
+                {pick("Категория", cats, "Все категории")}
                 <Button
                   variant="default"
                   className="end primary"
@@ -1200,20 +1329,20 @@ function Desk({
               </>
             ) : page === 1 ? (
               <>
-                {pick("KYC", ["Пройден", "На проверке"])}
-                {pick("VIP", ["Gold", "Platinum", "Silver", "Без VIP"])}
+                {pick("KYC", ["Пройден", "На проверке"], "Все статусы KYC")}
+                {pick("VIP", ["Gold", "Platinum", "Silver", "Без VIP"], "Все уровни VIP")}
               </>
             ) : page === 2 ? (
               <>
-                {pick("Провайдер", providers)}
-                {pick("Игра", games)}
+                {pick("Провайдер", providers, "Все провайдеры")}
+                {pick("Игра", games, "Все игры")}
                 {pick("Статус", [
                   "Завершён",
                   "В процессе",
                   "Не закрыт",
                   "Отменён",
                 ])}
-                {pick("Сверка", ["Расхождение", "Совпадает"])}
+                {pick("Сверка", ["Расхождение", "Совпадает"], "Все результаты сверки")}
               </>
             ) : page === 3 ? (
               <>
@@ -1224,7 +1353,7 @@ function Desk({
                   "Отклонена",
                   "Применена",
                 ])}
-                {pick("Инициатор", staff)}
+                {pick("Инициатор", staff, "Все инициаторы")}
                 {["min", "max"].map((k, i) => (
                   <Input
                     key={k}
@@ -1238,21 +1367,21 @@ function Desk({
               </>
             ) : (
               <>
-                {pick("Сотрудник", role >= 2 ? staff : [staff[role]])}
-                {pick("Действие", [...new Set(logs.map((a) => a.action))])}
+                {pick("Сотрудник", role >= 2 ? staff : [staff[role]], "Все сотрудники")}
+                {pick("Действие", [...new Set(logs.map((a) => a.action))], "Все действия")}
               </>
             )}
             {Object.values(f).some(Boolean) && (
-              <Button variant="outline" onClick={clear}>
+              <Button variant="outline" onClick={() => clear(true)}>
                 Сбросить фильтры
               </Button>
             )}
           </div>
           <Toolbar open={extra}>
             <div className="row tools">
-              {pick("Исполнитель", [...staff, "Не назначен"])}
-              {pick("VIP", ["Только VIP", "Без VIP"])}
-              {pick("SLA", slaRanges)}
+              {pick("Исполнитель", [...staff, "Не назначен"], "Все исполнители")}
+              {pick("VIP", ["Только VIP", "Без VIP"], "Все VIP-статусы")}
+              {pick("SLA", slaRanges, "Все сроки SLA")}
               <Select
                 label="Все бренды"
                 value={brand}
@@ -1320,7 +1449,7 @@ function Desk({
     retry.current = null;
     T("");
     brandTo(v);
-    clear();
+    clear(true);
     focus(null);
   }
 
@@ -1377,13 +1506,13 @@ function Desk({
       <>
         <div className="player-meta">
           <div>
-          <span>{p.country}</span>
-          {p.vip && (
-            <span className="player-vip">
-              <I.Crown className="gold" fill="currentColor" />
-              {p.vip}
-            </span>
-          )}
+            <span>{p.country}</span>
+            {p.vip && (
+              <span className="player-vip">
+                <I.Crown className="gold" fill="currentColor" />
+                {p.vip}
+              </span>
+            )}
           </div>
           <div>
             <span className={p.blocked ? "danger" : "good"}>
@@ -1746,142 +1875,155 @@ function Desk({
       );
     });
     return (
-      <Tabs.Root value={n} onValueChange={(i) => {
-        Period("");
-        Status("");
-        S(stack.map((x) => (x.item === p ? { ...x, tab: Number(i) } : x)));
-      }}>
-        <Tabs.List className="player-tabs" aria-label="Разделы карточки игрока" activateOnFocus>
+      <Tabs.Root
+        value={n}
+        onValueChange={(i) => {
+          Period("");
+          Status("");
+          S(stack.map((x) => (x.item === p ? { ...x, tab: Number(i) } : x)));
+        }}
+      >
+        <Tabs.List
+          className="player-tabs"
+          aria-label="Разделы карточки игрока"
+          activateOnFocus
+        >
           {playerTabs.map((label, i) => (
-            <Tabs.Tab className="flat" key={label} value={i} title={sections[i]}>
+            <Tabs.Tab
+              className="flat"
+              key={label}
+              value={i}
+              title={sections[i]}
+            >
               {label}
             </Tabs.Tab>
           ))}
         </Tabs.List>
         <Tabs.Panel key={n} value={n}>
-        {!n ? (
-          <>
-            {summary(p)}
-            <p>
-              {p.email} · {p.phone}
+          {!n ? (
+            <>
+              {summary(p)}
+              <p>
+                {p.email} · {p.phone}
+              </p>
+            </>
+          ) : n === 4 ? (
+            <p className={p.blocked ? "alert" : ""}>
+              {p.blocked
+                ? "Самоисключение до 30.06.2027 · Аккаунт заблокирован"
+                : "Блокировок нет · Лимит депозита € 2 000 / месяц"}
             </p>
-          </>
-        ) : n === 4 ? (
-          <p className={p.blocked ? "alert" : ""}>
-            {p.blocked
-              ? "Самоисключение до 30.06.2027 · Аккаунт заблокирован"
-              : "Блокировок нет · Лимит депозита € 2 000 / месяц"}
-          </p>
-        ) : n === 6 ? (
-          p.notes.map((x, i) => (
-            <div key={i} className="note msg player-note">
-              <span>{referenceText(x.text)}</span>
-              <Button
-                variant="ghost"
-                className="flat"
-                aria-label="Закрепить заметку"
-                aria-pressed={x.pinned}
-                title={x.pinned ? "Открепить заметку" : "Закрепить заметку"}
-                onClick={() =>
-                  run(
-                    () => {
-                      x.pinned = !x.pinned;
-                    },
-                    x.pinned ? "Заметка откреплена" : "Заметка закреплена",
-                  )
-                }
-              >
-                {x.pinned ? <I.PinOff /> : <I.Pin />}
-              </Button>
-            </div>
-          ))
-        ) : (
-          <>
-            <div className="row history-filters">
-              <Select
-                name="Период"
-                label="Всё время"
-                value={period}
-                on={Period}
-                options={["1", "7"]}
-                labels={{ "1": "За сутки", "7": "За неделю" }}
-              />
-              <Select
-                label={n === 7 ? "Действие" : "Статус"}
-                value={status}
-                options={[...new Set(data.map(get))]}
-                on={Status}
-              />
-            </div>
-            <Table
-              amountColumn={showAmount ? 3 : -1}
-              heads={[
-                "Время",
-                "Объект",
-                "Детали",
-                ...(showAmount ? ["Сумма"] : []),
-                n === 7 ? "Действие" : "Статус",
-              ]}
-              key={n}
-              values={list.map((x) => [
-                x.time || x.updated,
-                n === 7 ? staff[x.actor] : x.id,
-                n === 7
-                  ? x.detail
-                  : n === 5
-                    ? x.title
-                    : n === 2
-                      ? x.game
-                      : x.type,
-                ...(showAmount
-                  ? [
-                      n === 1
-                        ? x.sum
-                        : n === 3
-                          ? x.amount
-                          : (x.operation?.amount ?? null),
-                    ]
-                  : []),
-                get(x),
-              ])}
-              rows={list.map((x) => [
-                x.time || x.updated,
-                n === 7 ? staff[x.actor] : x.id,
-                <div className="detail">
-                  {n === 7
-                    ? referenceText(x.detail)
+          ) : n === 6 ? (
+            p.notes.map((x, i) => (
+              <div key={i} className="note msg player-note">
+                <span>{referenceText(x.text)}</span>
+                <Button
+                  variant="ghost"
+                  className="flat"
+                  aria-label="Закрепить заметку"
+                  aria-pressed={x.pinned}
+                  title={x.pinned ? "Открепить заметку" : "Закрепить заметку"}
+                  onClick={() =>
+                    run(
+                      () => {
+                        x.pinned = !x.pinned;
+                      },
+                      x.pinned ? "Заметка откреплена" : "Заметка закреплена",
+                    )
+                  }
+                >
+                  {x.pinned ? <I.PinOff /> : <I.Pin />}
+                </Button>
+              </div>
+            ))
+          ) : (
+            <>
+              <div className="row history-filters">
+                <Select
+                  name="Период"
+                  label="Всё время"
+                  value={period}
+                  on={Period}
+                  options={["1", "7"]}
+                  labels={{ "1": "За сутки", "7": "За неделю" }}
+                />
+                <Select
+                  label={n === 7 ? "Все действия" : "Все статусы"}
+                  value={status}
+                  options={[...new Set(data.map(get))]}
+                  on={Status}
+                />
+              </div>
+              <Table
+                amountColumn={showAmount ? 3 : -1}
+                widths={showAmount ? [18, 19, 20, 20, 23] : [18, 22, 35, 25]}
+                heads={[
+                  "Время",
+                  "Объект",
+                  "Детали",
+                  ...(showAmount ? ["Сумма"] : []),
+                  n === 7 ? "Действие" : "Статус",
+                ]}
+                key={n}
+                values={list.map((x) => [
+                  x.time || x.updated,
+                  n === 7 ? staff[x.actor] : x.id,
+                  n === 7
+                    ? x.detail
                     : n === 5
                       ? x.title
                       : n === 2
-                        ? x.game + " " + x.anomaly
-                        : n === 1
-                          ? x.type
-                          : x.type + " " + x.terms}
-                </div>,
-                ...(showAmount
-                  ? [
-                      n === 1
-                        ? money(x.sum, p)
-                        : n === 3
-                          ? amount(x)
-                          : x.operation
-                            ? amount(x.operation)
-                            : "—",
-                    ]
-                  : []),
-                n === 7 ? get(x) : <Tag value={get(x)} />,
-              ])}
-              open={(i) =>
-                n === 5 || n === 7
-                  ? visit(list[i].t || list[i])
-                  : push(
-                      n === 1 ? "Транзакция" : n === 2 ? "Раунд" : "Заявка",
-                      list[i],
-                    )
-              }
-            />
-          </>
-        )}
+                        ? x.game
+                        : x.type,
+                  ...(showAmount
+                    ? [
+                        n === 1
+                          ? x.sum
+                          : n === 3
+                            ? x.amount
+                            : (x.operation?.amount ?? null),
+                      ]
+                    : []),
+                  get(x),
+                ])}
+                rows={list.map((x) => [
+                  x.time || x.updated,
+                  n === 7 ? staff[x.actor] : x.id,
+                  <div className="detail">
+                    {n === 7
+                      ? referenceText(x.detail)
+                      : n === 5
+                        ? x.title
+                        : n === 2
+                          ? x.game + " " + x.anomaly
+                          : n === 1
+                            ? x.type
+                            : x.type + " " + x.terms}
+                  </div>,
+                  ...(showAmount
+                    ? [
+                        n === 1
+                          ? money(x.sum, p)
+                          : n === 3
+                            ? amount(x)
+                            : x.operation
+                              ? amount(x.operation)
+                              : "—",
+                      ]
+                    : []),
+                  n === 7 ? get(x) : <Tag value={get(x)} />,
+                ])}
+                open={(i) =>
+                  n === 5 || n === 7
+                    ? visit(list[i].t || list[i])
+                    : push(
+                        n === 1 ? "Транзакция" : n === 2 ? "Раунд" : "Заявка",
+                        list[i],
+                      )
+                }
+              />
+            </>
+          )}
         </Tabs.Panel>
       </Tabs.Root>
     );
@@ -2575,6 +2717,12 @@ function Desk({
         })}
       </nav>
       <div className="body">
+        {storageFailed && (
+          <div role="alert" className="alert">
+            Браузер не смог сохранить изменения. Проверьте доступ к локальному
+            хранилищу и свободное место.
+          </div>
+        )}
         <header className="row">
           <I.Layers />
           <Select
@@ -2623,7 +2771,7 @@ function Desk({
               onClick={() =>
                 ask({
                   text: "Сбросить демо и удалить изменения?",
-                  go: () => location.reload(),
+                  go: resetDemo,
                 })
               }
             >

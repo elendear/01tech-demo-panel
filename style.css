@@ -1726,3 +1726,78 @@ input[type="number"]::-webkit-outer-spin-button {
   font-size: 12px;
   line-height: 1.45;
 }
+.kyc-icon {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+}
+.kyc-icon svg.lucide {
+  stroke-width: 2.25;
+}
+.players :is(td, th):last-child {
+  text-align: right;
+}
+.players th:last-child .sort {
+  justify-content: flex-end;
+}
+@media (min-width: 1200px) {
+  main .tools:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 365px) 168px 142px 134px 206px 150px;
+  }
+  .tickets .tools:first-child {
+    grid-template-columns: minmax(0, 365px) 146px 164px 194px minmax(108px, 1fr) 150px;
+  }
+  .tickets .tools:first-child .primary:last-child {
+    grid-column: 5 / 7;
+  }
+  .players .tools:first-child {
+    grid-template-columns: minmax(0, 365px) 170px 160px 150px;
+  }
+  .approvals .tools:first-child {
+    grid-template-columns: minmax(0, 365px) 160px 172px 115px 115px 150px;
+  }
+  .audit .tools:first-child {
+    grid-template-columns: minmax(0, 365px) 166px 240px 150px;
+  }
+  .tickets .expand .tools .drop-trigger {
+    width: 178px;
+  }
+  main .tools:first-child .search,
+  main .tools:first-child .drop-trigger {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .scroll {
+    scrollbar-gutter: stable;
+  }
+  main table, table:has(> colgroup) {
+    table-layout: fixed;
+  }
+  table:has(> colgroup) td:not(.numeric) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .history-filters .drop-trigger {
+    width: 150px;
+  }
+  .history-filters .drop-trigger:last-child {
+    width: 240px;
+    max-width: none;
+  }
+  .rounds th:nth-child(1) { width: 9%; }
+  .rounds th:nth-child(2) { width: 14%; }
+  .rounds th:nth-child(3) { width: 9%; }
+  .rounds th:nth-child(4) { width: 11%; }
+  .rounds th:nth-child(5) { width: 10%; }
+  .rounds th:nth-child(6) { width: 10%; }
+  .rounds th:nth-child(7) { width: 12%; }
+  .rounds th:nth-child(9) { width: 11%; }
+  .rounds td:nth-child(8) {
+    white-space: normal;
+  }
+}
