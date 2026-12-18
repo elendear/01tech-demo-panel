@@ -1,3 +1,29 @@
+import "./theme.css";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import {
+  Table as DataTable,
+  TableBody,
+  TableHeader,
+  TableHead,
+  TableCell,
+  TableRow,
+} from "@/components/ui/table";
+import { Card } from "@/components/ui/card";
+import { Kbd } from "@/components/ui/kbd";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Avatar as ProfileAvatar,
+  AvatarFallback,
+} from "@/components/ui/avatar";
+import { Alert } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
 import React, { useState as state, useEffect, useRef, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import * as I from "lucide-react";
@@ -60,32 +86,39 @@ function Select({
   disabled = false,
 }) {
   return (
-    <select
+    <NativeSelect
       aria-label={name || label || value}
       disabled={disabled}
       value={value || ""}
       onChange={(e) => on(e.target.value)}
     >
-      {label && <option value="">{label}</option>}
+      {label && <NativeSelectOption value="">{label}</NativeSelectOption>}
       {options.map((x) => (
-        <option key={x}>{x}</option>
+        <NativeSelectOption key={x}>{x}</NativeSelectOption>
       ))}
-    </select>
+    </NativeSelect>
   );
 }
 function Avatar({ name }) {
   return (
-    <span aria-hidden className={"avatar a" + (name.charCodeAt(0) % 5)}>
-      {name
-        .split(" ")
-        .map((x) => x[0])
-        .join("")}
-    </span>
+    <ProfileAvatar
+      size="sm"
+      aria-hidden
+      className={"avatar a" + (name.charCodeAt(0) % 5)}
+    >
+      <AvatarFallback>
+        {name
+          .split(" ")
+          .map((x) => x[0])
+          .join("")}
+      </AvatarFallback>
+    </ProfileAvatar>
   );
 }
 function Tag({ value }) {
   return (
-    <span
+    <Badge
+      variant="secondary"
       className={
         "tag " +
         (["Эскалация", "Отклонена", "Не закрыт", "Требует Head"].includes(value)
@@ -107,7 +140,7 @@ function Tag({ value }) {
       }
     >
       {value}
-    </span>
+    </Badge>
   );
 }
 
@@ -153,11 +186,11 @@ function Table({
 
   return (
     <div className="scroll">
-      <table>
-        <thead>
-          <tr>
+      <DataTable>
+        <TableHeader>
+          <TableRow>
             {heads.map((h, i) => (
-              <th
+              <TableHead
                 key={i}
                 scope="col"
                 aria-sort={
@@ -169,7 +202,8 @@ function Table({
                 }
               >
                 {typeof h === "string" ? (
-                  <button
+                  <Button
+                    variant="ghost"
                     className="sort flat"
                     title={"Сортировать по " + h}
                     onClick={(e) => {
@@ -190,19 +224,19 @@ function Table({
                     ) : (
                       <I.ArrowUpDown />
                     )}
-                  </button>
+                  </Button>
                 ) : (
                   h
                 )}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {indices.map((i) => {
             const r = rows[i];
             return (
-              <tr
+              <TableRow
                 data-selected={Boolean(r[0]?.props?.checked)}
                 key={i}
                 tabIndex={open ? 0 : undefined}
@@ -220,13 +254,13 @@ function Table({
                 onClick={() => open?.(i)}
               >
                 {r.map((v, j) => (
-                  <td key={j}>{v}</td>
+                  <TableCell key={j}>{v}</TableCell>
                 ))}
-              </tr>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </DataTable>
       {!rows.length && (
         <div className="empty" role="status">
           <I.SearchX />
@@ -284,15 +318,20 @@ function Modal({ children, title, close, small = false }) {
       >
         <div className="row bar">
           {!pending && !small && (
-            <button onClick={dismiss} aria-label="Назад">
+            <Button variant="outline" onClick={dismiss} aria-label="Назад">
               <I.ArrowLeft />
-            </button>
+            </Button>
           )}
           <h2>{title}</h2>
           {!pending && (
-            <button className="end flat" aria-label="Закрыть" onClick={dismiss}>
+            <Button
+              variant="ghost"
+              className="end flat"
+              aria-label="Закрыть"
+              onClick={dismiss}
+            >
               <I.X />
-            </button>
+            </Button>
           )}
         </div>
         {children}
@@ -870,7 +909,8 @@ function App() {
           </span>
           <div className="end row muted">
             <span>Обновлено в {updated}</span>
-            <button
+            <Button
+              variant="outline"
               aria-label="Обновить"
               onClick={() => {
                 L(true);
@@ -881,14 +921,15 @@ function App() {
               }}
             >
               <I.RefreshCw className={loading ? "spinning" : ""} />
-            </button>
+            </Button>
           </div>
         </div>
         {!page && (
           <div className="tabs">
             <TabLine active={tab} />
             {tabs.map((x, i) => (
-              <button
+              <Button
+                variant="outline"
                 key={x}
                 className={tab === i ? "active" : ""}
                 aria-pressed={tab === i}
@@ -899,15 +940,15 @@ function App() {
               >
                 {x}
                 <span>{groups[i].length}</span>
-              </button>
+              </Button>
             ))}
           </div>
         )}
-        <div className="box">
+        <Card className="box">
           <div className="row tools">
             <label className="search">
               <I.Search />
-              <input
+              <Input
                 placeholder={
                   [
                     "Поиск по тикетам",
@@ -928,14 +969,15 @@ function App() {
                 {pick("Статус", statuses)}
                 {pick("Приоритет", priorities)}
                 {pick("Категория", cats)}
-                <button
+                <Button
+                  variant="default"
                   className="end primary"
                   aria-expanded={extra}
                   onClick={() => E(!extra)}
                 >
                   <I.SlidersHorizontal />
                   Фильтры <I.ChevronDown />
-                </button>
+                </Button>
               </>
             ) : page === 1 ? (
               <>
@@ -965,7 +1007,7 @@ function App() {
                 ])}
                 {pick("Инициатор", staff)}
                 {["min", "max"].map((k, i) => (
-                  <input
+                  <Input
                     key={k}
                     type="number"
                     aria-label={i ? "Сумма до" : "Сумма от"}
@@ -982,7 +1024,9 @@ function App() {
               </>
             )}
             {Object.values(f).some(Boolean) && (
-              <button onClick={clear}>Сбросить фильтры</button>
+              <Button variant="outline" onClick={clear}>
+                Сбросить фильтры
+              </Button>
             )}
           </div>
           <Toolbar open={extra}>
@@ -1000,9 +1044,12 @@ function App() {
           <Toolbar open={!!checked.length}>
             <div className="row tools">
               Выбрано {checked.length}
-              <button onClick={() => change(selected, staff[role], true)}>
+              <Button
+                variant="outline"
+                onClick={() => change(selected, staff[role], true)}
+              >
                 Назначить на себя
-              </button>
+              </Button>
               <Select
                 label="Сменить статус"
                 value=""
@@ -1020,7 +1067,7 @@ function App() {
             </div>
           </Toolbar>
           {loading ? (
-            <div
+            <Skeleton
               className="skeleton"
               role="status"
               aria-label="Загрузка данных"
@@ -1032,12 +1079,12 @@ function App() {
             <footer className="row">
               Показано {queue.length} из {groups[tab].length}
               <span className="end row">
-                <kbd>J</kbd>
-                <kbd>K</kbd> Навигация　<kbd>Enter</kbd> Открыть тикет
+                <Kbd>J</Kbd>
+                <Kbd>K</Kbd> Навигация　<Kbd>Enter</Kbd> Открыть тикет
               </span>
             </footer>
           )}
-        </div>
+        </Card>
       </main>
     );
   }
@@ -1069,21 +1116,23 @@ function App() {
     return (
       <>
         <div className="row">
-          <button
+          <Button
+            variant="outline"
             title={t.p.blocked ? "Самоисключение" : ""}
             disabled={t.p.blocked}
             onClick={() => start(t)}
           >
             <I.Wallet />
             Корректировка
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="outline"
             disabled={t.p.blocked}
             onClick={() => start(t, undefined, true)}
           >
             <I.Gift />
             Выдать бонус
-          </button>
+          </Button>
         </div>
       </>
     );
@@ -1111,9 +1160,9 @@ function App() {
           </span>
         </div>
         {p.blocked && (
-          <p className="alert">
+          <Alert variant="destructive" className="alert">
             Самоисключение до 30.06.2027. Финансовые операции запрещены.
-          </p>
+          </Alert>
         )}
         {actions(t)}
       </>
@@ -1129,10 +1178,14 @@ function App() {
       tx = db.tx.filter((x) => x.p === p);
     const block = (n, body) => (
       <section>
-        <button className="flat full" onClick={() => push("Игрок", p, n)}>
+        <Button
+          variant="ghost"
+          className="flat full"
+          onClick={() => push("Игрок", p, n)}
+        >
           {n === 4 ? "Ограничения" : sections[n]}
           <I.ChevronRight className="end" />
-        </button>
+        </Button>
         {body}
       </section>
     );
@@ -1141,7 +1194,8 @@ function App() {
         <article>
           <section>
             <div className="row">
-              <button
+              <Button
+                variant="outline"
                 onClick={() => {
                   returnTo.current = t.id;
                   focus(null);
@@ -1149,23 +1203,25 @@ function App() {
               >
                 <I.ArrowLeft />
                 Очередь
-              </button>
+              </Button>
               <code>#{t.id}</code>
-              <button
+              <Button
+                variant="outline"
                 className="end"
                 aria-label="Предыдущий"
                 disabled={!i}
                 onClick={() => visit(order[i - 1])}
               >
                 <I.ChevronLeft />
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
                 aria-label="Следующий"
                 disabled={i === order.length - 1}
                 onClick={() => visit(order[i + 1])}
               >
                 <I.ChevronRight />
-              </button>
+              </Button>
             </div>
             <h1 tabIndex={-1}>{t.title}</h1>
             <div className="row wraprow">
@@ -1195,9 +1251,12 @@ function App() {
                     {staff[t.a] || "Не назначен"}
                   </span>
                   {role !== t.a && (
-                    <button onClick={() => change([t], staff[role], true)}>
+                    <Button
+                      variant="outline"
+                      onClick={() => change([t], staff[role], true)}
+                    >
                       На себя
-                    </button>
+                    </Button>
                   )}
                 </>
               )}{" "}
@@ -1228,7 +1287,8 @@ function App() {
                     tx.find((x) => x.id === part) ||
                     requests.find((x) => "№" + x.id === part);
                   return item ? (
-                    <button
+                    <Button
+                      variant="link"
                       className="link"
                       key={k}
                       onClick={() =>
@@ -1243,7 +1303,7 @@ function App() {
                       }
                     >
                       {part}
-                    </button>
+                    </Button>
                   ) : (
                     part
                   );
@@ -1254,17 +1314,18 @@ function App() {
           <section>
             <div className="row">
               {["Ответ игроку", "Внутренняя заметка"].map((x, i) => (
-                <button
+                <Button
+                  variant="ghost"
                   key={x}
                   aria-pressed={+note === i}
                   className={+note === i ? "chosen" : "flat"}
                   onClick={() => N(!!i)}
                 >
                   {x}
-                </button>
+                </Button>
               ))}
             </div>
-            <textarea
+            <Textarea
               aria-label={note ? "Внутренняя заметка" : "Ответ игроку"}
               className={note ? "note" : ""}
               value={text}
@@ -1286,7 +1347,8 @@ function App() {
                 options={[...rs, ...tx].map((x) => x.id)}
                 on={(v) => write(text + " " + v + " ")}
               />
-              <button
+              <Button
+                variant="default"
                 className="primary end"
                 disabled={!text.trim()}
                 onClick={() =>
@@ -1303,7 +1365,7 @@ function App() {
               >
                 <I.Send />
                 {note ? "Сохранить" : "Отправить"}
-              </button>
+              </Button>
             </div>
           </section>
         </article>
@@ -1311,9 +1373,13 @@ function App() {
           <section>
             <h2>Игрок</h2>
             {summary(p, t)}
-            <button className="link" onClick={() => push("Игрок", p)}>
+            <Button
+              variant="link"
+              className="link"
+              onClick={() => push("Игрок", p)}
+            >
               Открыть полную карточку <I.ArrowUpRight />
-            </button>
+            </Button>
           </section>
           {block(
             4,
@@ -1322,7 +1388,8 @@ function App() {
           {block(
             2,
             rs.slice(0, 5).map((r) => (
-              <button
+              <Button
+                variant="ghost"
                 title={r.anomaly || r.status}
                 className={"flat full " + (r.anomaly ? "danger" : "")}
                 key={r.id}
@@ -1336,20 +1403,21 @@ function App() {
                 )}
                 {r.id} · {r.game}
                 <code className="end">{money(r.bet, p)}</code>
-              </button>
+              </Button>
             )),
           )}
           {block(
             1,
             tx.slice(0, 5).map((x) => (
-              <button
+              <Button
+                variant="ghost"
                 key={x.id}
                 className="flat full"
                 onClick={() => push("Транзакция", x)}
               >
                 {x.id} · {x.type}
                 <code className="end">{money(x.sum, p)}</code>
-              </button>
+              </Button>
             )),
           )}
           {block(
@@ -1357,9 +1425,14 @@ function App() {
             tickets
               .filter((x) => x.p === p && x !== t)
               .map((x) => (
-                <button key={x.id} className="link" onClick={() => visit(x)}>
+                <Button
+                  variant="link"
+                  key={x.id}
+                  className="link"
+                  onClick={() => visit(x)}
+                >
                   #{x.id} {x.title}
-                </button>
+                </Button>
               )),
           )}
           {block(6, p.notes[0])}
@@ -1395,7 +1468,8 @@ function App() {
       <>
         <div className="row wraprow">
           {sections.map((s, i) => (
-            <button
+            <Button
+              variant="ghost"
               aria-pressed={n === i}
               className={n === i ? "chosen" : "flat"}
               key={s}
@@ -1406,7 +1480,7 @@ function App() {
               }}
             >
               {s}
-            </button>
+            </Button>
           ))}
         </div>
         <h2>
@@ -1434,15 +1508,15 @@ function App() {
         ) : (
           <>
             <div className="row">
-              <select
+              <NativeSelect
                 aria-label="Период"
                 value={period}
                 onChange={(e) => Period(e.target.value)}
               >
-                <option value="">Всё время</option>
-                <option value="1">За сутки</option>
-                <option value="7">За неделю</option>
-              </select>
+                <NativeSelectOption value="">Всё время</NativeSelectOption>
+                <NativeSelectOption value="1">За сутки</NativeSelectOption>
+                <NativeSelectOption value="7">За неделю</NativeSelectOption>
+              </NativeSelect>
               <Select
                 label={n === 7 ? "Действие" : "Статус"}
                 value={status}
@@ -1531,11 +1605,12 @@ function App() {
         <h3>Сверка</h3>
         {reconcile(r)}
         {req ? (
-          <button onClick={() => push("Заявка", req)}>
+          <Button variant="outline" onClick={() => push("Заявка", req)}>
             Корректировка №{req.id} · {req.status}
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
+            variant="default"
             className="primary"
             disabled={!missing || p.blocked}
             title={
@@ -1549,7 +1624,7 @@ function App() {
             }
           >
             Создать корректировку
-          </button>
+          </Button>
         )}
         {!req && (!missing || p.blocked) && (
           <p className="muted">
@@ -1686,17 +1761,18 @@ function App() {
         <p>
           {r.reason} {r.terms}
         </p>
-        <button className="link" onClick={() => visit(r.t)}>
+        <Button variant="link" className="link" onClick={() => visit(r.t)}>
           Тикет #{r.t.id} · {r.t.title}
-        </button>
+        </Button>
         {rd && (
           <>
-            <button
+            <Button
+              variant="link"
               className="link round-ref"
               onClick={() => push("Раунд", rd)}
             >
               {rd.id}
-            </button>
+            </Button>
             {reconcile(rd)}
           </>
         )}
@@ -1704,30 +1780,36 @@ function App() {
           <>
             <label className="decision">
               Комментарий · обязателен при отклонении
-              <textarea
+              <Textarea
                 disabled={!!why}
                 placeholder="Объясните решение"
                 value={comment}
                 onChange={(e) => H(e.target.value)}
               />
             </label>
-            {why && <p className="alert">{why}</p>}
+            {why && (
+              <Alert variant="destructive" className="alert">
+                {why}
+              </Alert>
+            )}
             <div className="row">
-              <button
+              <Button
+                variant="default"
                 title={why}
                 className="primary"
                 disabled={!!why}
                 onClick={() => decide(true)}
               >
                 Одобрить
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
                 title={why || "Укажите причину"}
                 disabled={!!why || !comment.trim()}
                 onClick={() => decide(false)}
               >
                 Отклонить
-              </button>
+              </Button>
             </div>
           </>
         ) : (
@@ -1858,13 +1940,17 @@ function App() {
             </>
           )}
           {dup && (
-            <button className="link" onClick={() => push("Заявка", dup)}>
+            <Button
+              variant="link"
+              className="link"
+              onClick={() => push("Заявка", dup)}
+            >
               Уже есть корректировка №{dup.id}
-            </button>
+            </Button>
           )}
           <label>
             {fs ? "Количество фриспинов" : "Сумма, " + p.unit}
-            <input
+            <Input
               aria-invalid={!!value && !validSum}
               inputMode={fs ? "numeric" : "decimal"}
               placeholder={fs ? "Например, 20" : "0,00"}
@@ -1884,7 +1970,7 @@ function App() {
           <div className="row">
             <label>
               Вейджер, x
-              <input
+              <Input
                 type="number"
                 value={x}
                 onChange={(e) => update("x", e.target.value)}
@@ -1892,7 +1978,7 @@ function App() {
             </label>
             <label>
               Срок, дней
-              <input
+              <Input
                 type="number"
                 value={days}
                 onChange={(e) => update("days", e.target.value)}
@@ -1924,7 +2010,7 @@ function App() {
         </label>
         <label>
           Комментарий {bonus ? "(необязательно)" : "· минимум 20 символов"}
-          <textarea
+          <Textarea
             value={text}
             placeholder={bonus ? "Комментарий" : "Комментарий от 20 символов"}
             onChange={(e) => update("text", e.target.value)}
@@ -1951,9 +2037,14 @@ function App() {
                 : "Потребуется апрув · " + (n > 1000 ? "Head" : "Тимлид")}
           </p>
         </div>
-        <button className="primary" disabled={!!invalid} onClick={submit}>
+        <Button
+          variant="default"
+          className="primary"
+          disabled={!!invalid}
+          onClick={submit}
+        >
           {cta}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -2005,7 +2096,9 @@ function App() {
     <div role="status" className="toast" data-timed={!retry.current}>
       {toast}
       {retry.current && (
-        <button onClick={() => retry.current?.()}>Повторить</button>
+        <Button variant="outline" onClick={() => retry.current?.()}>
+          Повторить
+        </Button>
       )}
     </div>
   );
@@ -2019,12 +2112,12 @@ function App() {
       }}
       data-orange={color === "#ff681c"}
       className={"app " + (dark ? "dark " : "") + (compact ? "compact" : "")}
-      style={{ "--accent": color } as React.CSSProperties}
+      style={{ "--brand": color } as React.CSSProperties}
     >
       <nav aria-label="Разделы">
         <div className="logo">
           <svg width="32" height="32" viewBox="0 0 32 32">
-            <path fill="var(--accent)" d="M1 29V3h8l14 16V3h8v26h-8L9 13v16Z" />
+            <path fill="var(--brand)" d="M1 29V3h8l14 16V3h8v26h-8L9 13v16Z" />
           </svg>
           <strong>
             NordBet <small>GROUP</small>
@@ -2034,7 +2127,8 @@ function App() {
         {pages.map((x, i) => {
           const Icon = icons[i];
           return (
-            <button
+            <Button
+              variant="outline"
               key={x}
               title={i === 3 && role < 2 ? "Доступно тимлиду и Head" : x}
               aria-label={compact ? x : undefined}
@@ -2048,17 +2142,18 @@ function App() {
               {(i === 0 || i === 3 || i === 4) && (
                 <b>{i === 0 ? tickets.length : i === 3 ? count : "Скоро"}</b>
               )}
-            </button>
+            </Button>
           );
         })}
-        <button
+        <Button
+          variant="outline"
           className="bottom"
           title={compact ? "Развернуть меню" : "Свернуть меню"}
           onClick={() => collapse(!compact)}
         >
           <I.PanelLeftClose />
           <span>{compact ? "Развернуть меню" : "Свернуть меню"}</span>
-        </button>
+        </Button>
       </nav>
       <div className="body">
         <header className="row">
@@ -2069,7 +2164,8 @@ function App() {
             options={brands}
             on={switchBrand}
           />
-          <button
+          <Button
+            variant="outline"
             className="global"
             title="Глобальный поиск"
             aria-keyshortcuts="Control+k Meta+k"
@@ -2077,12 +2173,13 @@ function App() {
           >
             <I.Search />
             <span>Глобальный поиск</span>
-            <kbd aria-hidden="true" className="end">
+            <Kbd aria-hidden="true" className="end">
               Ctrl K
-            </kbd>
-          </button>
+            </Kbd>
+          </Button>
           <ThemeButton dark={dark} toggle={() => theme(!dark)} />
-          <button
+          <Button
+            variant="ghost"
             className="flat"
             aria-label={"Уведомления"}
             title={"Новых уведомлений — " + unread.length}
@@ -2090,14 +2187,16 @@ function App() {
           >
             <I.Bell />
             {unread.length || ""}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
             className="flat"
             aria-label="Настройки демо"
             onClick={() => P("Настройки демо")}
           >
             <I.Settings />
-          </button>
+          </Button>
+          <Separator orientation="vertical" className="profile-rule" />
           <div className="person user">
             <Avatar name={staff[role]} />
             <div>
@@ -2139,7 +2238,8 @@ function App() {
               <div className="row">
                 {["#ff681c", "#64a6ff", "#b599ff", "#36cba0", "#ff89b8"].map(
                   (x, i) => (
-                    <button
+                    <Button
+                      variant="outline"
                       className="swatch"
                       key={x}
                       aria-pressed={color === x}
@@ -2156,7 +2256,7 @@ function App() {
                       onClick={() => accent(x)}
                     >
                       {color === x && <I.Check />}
-                    </button>
+                    </Button>
                   ),
                 )}
               </div>
@@ -2168,7 +2268,8 @@ function App() {
                 />{" "}
                 Ошибка следующего действия
               </label>
-              <button
+              <Button
+                variant="outline"
                 onClick={() =>
                   ask({
                     text: "Сбросить демо и удалить изменения?",
@@ -2177,11 +2278,11 @@ function App() {
                 }
               >
                 Сбросить демо
-              </button>
+              </Button>
             </>
           ) : popup === "Поиск" ? (
             <>
-              <input
+              <Input
                 autoFocus
                 aria-label="Глобальный поиск"
                 onKeyDown={(e) => {
@@ -2208,18 +2309,20 @@ function App() {
                     : "Совпадений нет. Проверьте номер или выберите другой бренд."}
               </p>
               {results.slice(0, 20).map((x) => (
-                <button
+                <Button
+                  variant="ghost"
                   key={x.title}
                   className="flat full result"
                   onClick={x.go}
                 >
                   {x.title}
-                </button>
+                </Button>
               ))}
             </>
           ) : unread.length ? (
             unread.map((r) => (
-              <button
+              <Button
+                variant="outline"
                 key={r.id}
                 onClick={() => {
                   r.unread = false;
@@ -2227,7 +2330,7 @@ function App() {
                 }}
               >
                 №{r.id} · {r.status} · #{r.t.id}
-              </button>
+              </Button>
             ))
           ) : (
             "Нет новых уведомлений"
@@ -2238,7 +2341,8 @@ function App() {
         <Modal small title="Подтверждение" close={() => ask(null)}>
           <p>{confirm.text}</p>
           <div className="row">
-            <button
+            <Button
+              variant="outline"
               onClick={(e) =>
                 e.currentTarget
                   .closest("dialog")
@@ -2246,8 +2350,9 @@ function App() {
               }
             >
               Отмена
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="default"
               className="primary"
               onClick={() => {
                 ask(null);
@@ -2255,13 +2360,13 @@ function App() {
               }}
             >
               Подтвердить
-            </button>
+            </Button>
           </div>
         </Modal>
       )}
       {busy && (
         <Modal small title="Выполняем действие…" close={() => {}}>
-          <div className="skeleton short" />
+          <Skeleton className="skeleton short" />
         </Modal>
       )}
       {!stack.length && notice}

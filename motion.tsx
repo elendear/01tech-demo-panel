@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Moon, Sun } from "lucide-react";
@@ -79,7 +80,8 @@ export function ThemeButton({
     requestAnimationFrame(() => root.classList.remove("changing-theme"));
   }
   return (
-    <button
+    <Button
+      variant="ghost"
       className="end flat theme"
       aria-label="Тема"
       aria-pressed={dark}
@@ -87,6 +89,6 @@ export function ThemeButton({
     >
       <Sun />
       <Moon />
-    </button>
+    </Button>
   );
 }

@@ -44,7 +44,7 @@ tr[tabindex] {
   height: 2px;
   width: 1px;
   transform-origin: left;
-  background: var(--accent);
+  background: var(--brand);
   pointer-events: none;
 }
 .expand {
