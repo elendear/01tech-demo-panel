@@ -14,7 +14,7 @@
 }
 .app header :is(.drop-trigger, .user) {
   border: none;
-  padding-inline: 5px;
+  padding-inline: 4px;
   height: 42px;
   font-weight: 550;
   text-align: left;

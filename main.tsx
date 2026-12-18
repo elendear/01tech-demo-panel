@@ -74,13 +74,11 @@ const pages = [
     "Заметки",
     "Аудит",
   ];
-const money = (n: number, p: Player) =>
-  n.toLocaleString("ru-RU", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }) +
-  " " +
-  p.unit;
+const decimal = new Intl.NumberFormat("ru-RU", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const money = (n: number, p: Player) => p.unit + "\u00a0" + decimal.format(n);
 const match = (v: string, q = "") =>
   v.toLowerCase().includes(q.trim().toLowerCase());
 function Avatar({ name }) {
@@ -158,6 +156,7 @@ function Table({
   controlled = undefined as Sort | undefined,
   onSort = undefined as ((s: Sort) => void) | undefined,
   heads,
+  amountColumn = -1,
   rows,
   open = null as null | ((i: number) => void),
   cursor = -1,
@@ -183,6 +182,7 @@ function Table({
               <TableHead
                 key={i}
                 scope="col"
+                className={i === amountColumn ? "numeric" : undefined}
                 aria-sort={
                   column === i
                     ? direction === 1
@@ -246,7 +246,12 @@ function Table({
                 onClick={() => open?.(i)}
               >
                 {r.map((v, j) => (
-                  <TableCell key={j}>{dateCell(v)}</TableCell>
+                  <TableCell
+                    key={j}
+                    className={j === amountColumn ? "numeric" : undefined}
+                  >
+                    {dateCell(v)}
+                  </TableCell>
                 ))}
               </TableRow>
             );
@@ -263,7 +268,23 @@ function Table({
     </div>
   );
 }
-function Modal({ children, title, close, small = false, divider = true }) {
+function PlayerHeading({ player }: { player: Player }) {
+  return (
+    <h2 className="player-heading">
+      <span>
+        {player.name} <span className="player-id">{player.id}</span>
+      </span>
+      <span className="player-brand">{player.brand}</span>
+    </h2>
+  );
+}
+function Modal({
+  children,
+  title,
+  close,
+  small = false,
+  player = undefined as Player | undefined,
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const pending = title === "Выполняем действие…";
   async function dismiss() {
@@ -309,7 +330,7 @@ function Modal({ children, title, close, small = false, divider = true }) {
               e.preventDefault();
           }}
         >
-          <div className={divider ? "row bar" : "row bar plain"}>
+          <div className="row bar">
             {!pending && !small && (
               <Button
                 variant="ghost"
@@ -320,7 +341,7 @@ function Modal({ children, title, close, small = false, divider = true }) {
                 <I.ArrowLeft />
               </Button>
             )}
-            <h2>{title}</h2>
+            {player ? <PlayerHeading player={player} /> : <h2>{title}</h2>}
             {!pending && (
               <Button
                 variant="ghost"
@@ -441,7 +462,6 @@ function Desk({
     [confirm, ask] = state<{
       text: string;
       go: () => void;
-      divider?: boolean;
     } | null>(null),
     [comment, H] = state(""),
     [form, U] = state<any>({}),
@@ -705,16 +725,31 @@ function Desk({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  function record(t: Ticket, action: string, detail: string, kind = "system") {
+  function record(
+    t: Ticket,
+    action: string,
+    entry: string | { request: Request; description: string },
+    kind = "system",
+  ) {
+    const operation = typeof entry === "string" ? null : entry.request;
+    const detail = typeof entry === "string" ? entry : entry.description;
+    const message = operation ? detail + " · " + amount(operation) : detail;
     t.updated = date();
     t.feed.push({
       who: kind === "system" ? "Система" : staff[role],
       kind,
       time: t.updated,
-      text: kind === "system" ? action + " · " + detail : detail,
+      text: kind === "system" ? action + " · " + message : message,
     });
-    db.audit.unshift({ t, actor: role, action, detail, time: t.updated });
-    if (kind !== "reply") t.p.notes.unshift(action + " · " + detail);
+    db.audit.unshift({
+      t,
+      actor: role,
+      action,
+      detail,
+      operation,
+      time: t.updated,
+    });
+    if (kind !== "reply") t.p.notes.unshift(action + " · " + message);
   }
   function change(list: Ticket[], v: string, assign = false) {
     run(() => {
@@ -841,6 +876,7 @@ function Desk({
       );
       return (
         <Table
+          amountColumn={6}
           heads={[
             "Игрок",
             "Бренд",
@@ -886,6 +922,7 @@ function Desk({
       );
       return (
         <Table
+          amountColumn={8}
           heads={[
             "Раунд",
             "Игрок",
@@ -934,6 +971,7 @@ function Desk({
       );
       return (
         <Table
+          amountColumn={3}
           heads={[
             "№",
             "Тип",
@@ -976,12 +1014,20 @@ function Desk({
     }
     const list = logs.filter(
       (l) =>
-        match(l.detail + l.t.id + l.t.p.name, f.q) &&
+        match(
+          l.detail +
+            (l.operation ? amount(l.operation) : "") +
+            l.t.id +
+            l.t.p.name,
+          f.q,
+        ) &&
         ok("Сотрудник", staff[l.actor]) &&
         ok("Действие", l.action),
     );
+    const showAmount = list.some((l) => l.operation);
     return (
       <Table
+        amountColumn={showAmount ? 6 : -1}
         heads={[
           "Время",
           "Сотрудник",
@@ -989,6 +1035,7 @@ function Desk({
           "Действие",
           "Объект",
           "Детали",
+          ...(showAmount ? ["Сумма"] : []),
           "Бренд",
         ]}
         values={list.map((l) => [
@@ -998,6 +1045,7 @@ function Desk({
           l.action,
           l.t.id,
           l.detail,
+          ...(showAmount ? [l.operation?.amount ?? null] : []),
           l.t.p.brand,
         ])}
         rows={list.map((l) => [
@@ -1007,6 +1055,7 @@ function Desk({
           l.action,
           "#" + l.t.id,
           <div className="detail">{l.detail}</div>,
+          ...(showAmount ? [l.operation ? amount(l.operation) : "—"] : []),
           l.t.p.brand,
         ])}
         open={(i) => visit(list[i].t)}
@@ -1269,15 +1318,15 @@ function Desk({
   function summary(p: Player, t?: Ticket) {
     return (
       <>
-        <div className="row">
-          <Avatar name={p.name} />
-          {name(p)}
-          <b>{p.vip}</b>
-          <span className="end">{p.brand}</span>
-        </div>
-        <p>
+        <p className="player-meta">
           {p.country} · <Tag value={p.blocked ? "Заблокирован" : "Активен"} /> ·
           KYC <Tag value={p.kyc} />
+          {p.vip && (
+            <span className="player-vip">
+              <I.Crown className="gold" fill="currentColor" />
+              {p.vip}
+            </span>
+          )}
         </p>
         <div className="balance">
           <span>
@@ -1508,7 +1557,7 @@ function Desk({
         </article>
         <aside>
           <section>
-            <h2>Игрок</h2>
+            <PlayerHeading player={p} />
             {summary(p, t)}
             <Button
               variant="link"
@@ -1520,7 +1569,7 @@ function Desk({
           </section>
           {block(
             4,
-            p.blocked ? "Самоисключение" : "Лимит депозита · 2 000 € / месяц",
+            p.blocked ? "Самоисключение" : "Лимит депозита · € 2 000 / месяц",
           )}
           {block(
             2,
@@ -1589,6 +1638,8 @@ function Desk({
         [],
         logs.filter((x) => x.t.p === p),
       ][n];
+    const showAmount =
+      n === 1 || n === 3 || (n === 7 && data.some((x) => x.operation));
     const get = (x) => (n === 5 ? statuses[x.s] : x.status || x.action);
     const list = data.filter((x) => {
       const [d, m, y, h, min] = (x.time || x.updated)
@@ -1620,9 +1671,6 @@ function Desk({
             </Button>
           ))}
         </div>
-        <h2>
-          {p.name} · {p.id}
-        </h2>
         {!n ? (
           <>
             {summary(p, ts[0])}
@@ -1634,7 +1682,7 @@ function Desk({
           <p className={p.blocked ? "alert" : ""}>
             {p.blocked
               ? "Самоисключение до 30.06.2027 · Аккаунт заблокирован"
-              : "Блокировок нет · Лимит депозита 2 000 € / месяц"}
+              : "Блокировок нет · Лимит депозита € 2 000 / месяц"}
           </p>
         ) : n === 6 ? (
           p.notes.map((x, i) => (
@@ -1661,10 +1709,12 @@ function Desk({
               />
             </div>
             <Table
+              amountColumn={showAmount ? 3 : -1}
               heads={[
                 "Время",
                 "Объект",
                 "Детали",
+                ...(showAmount ? ["Сумма"] : []),
                 n === 7 ? "Действие" : "Статус",
               ]}
               key={n}
@@ -1678,6 +1728,15 @@ function Desk({
                     : n === 2
                       ? x.game
                       : x.type,
+                ...(showAmount
+                  ? [
+                      n === 1
+                        ? x.sum
+                        : n === 3
+                          ? x.amount
+                          : (x.operation?.amount ?? null),
+                    ]
+                  : []),
                 get(x),
               ])}
               rows={list.map((x) => [
@@ -1691,9 +1750,20 @@ function Desk({
                       : n === 2
                         ? x.game + " " + x.anomaly
                         : n === 1
-                          ? x.type + " " + money(x.sum, p)
-                          : x.type + " " + amount(x) + " " + x.terms}
+                          ? x.type
+                          : x.type + " " + x.terms}
                 </div>,
+                ...(showAmount
+                  ? [
+                      n === 1
+                        ? money(x.sum, p)
+                        : n === 3
+                          ? amount(x)
+                          : x.operation
+                            ? amount(x.operation)
+                            : "—",
+                    ]
+                  : []),
                 n === 7 ? get(x) : <Tag value={get(x)} />,
               ])}
               open={(i) =>
@@ -1779,6 +1849,7 @@ function Desk({
               ["Платформа", "Провайдер", "Кошелёк"][i],
             ],
           )}
+          amountColumn={2}
           heads={["Шаг", "Время", "Сумма", "Источник"]}
           rows={["Ставка", rollback ? "Возврат" : "Результат", "Выплата"].map(
             (x, i) => [
@@ -1876,11 +1947,10 @@ function Desk({
               r.decision = staff[role] + " · " + comment;
               r.unread = true;
               if (yes) apply(r);
-              record(
-                r.t,
-                yes ? "Заявка одобрена" : "Заявка отклонена",
-                "№" + r.id + " · " + amount(r) + " " + comment,
-              );
+              record(r.t, yes ? "Заявка одобрена" : "Заявка отклонена", {
+                request: r,
+                description: "№" + r.id + (comment ? " · " + comment : ""),
+              });
               S([]);
             },
             "Заявка №" + r.id + " обработана",
@@ -2002,8 +2072,7 @@ function Desk({
           (wallet === "cash" ? "Реальный" : "Бонусный") +
           " кошелёк · #" +
           t.id +
-          " " +
-          terms +
+          (terms ? " " + terms : "") +
           "?",
         go: () =>
           run(
@@ -2026,11 +2095,10 @@ function Desk({
               };
               db.requests.unshift(r);
               if (direct) apply(r);
-              record(
-                t,
-                direct ? "Операция выполнена" : "Отправлено на апрув",
-                "№" + r.id + " · " + type + " " + amount(r) + " · " + r.reason,
-              );
+              record(t, direct ? "Операция выполнена" : "Отправлено на апрув", {
+                request: r,
+                description: "№" + r.id + " · " + type + " · " + r.reason,
+              });
               S([]);
             },
             direct ? "Операция выполнена" : "Заявка отправлена на апрув",
@@ -2168,7 +2236,7 @@ function Desk({
             {validSum && !fs && after >= 0 && " → " + money(after, p)}
           </b>
           {after < 0 && <span className="danger">Недостаточно средств</span>}
-          {fs && "Для расчёта порога 1 FS = 1 €"}
+          {fs && "Для расчёта порога 1 FS = € 1"}
           <p>
             {!validSum
               ? "Укажите " +
@@ -2350,7 +2418,6 @@ function Desk({
               onClick={() =>
                 ask({
                   text: "Сбросить демо и удалить изменения?",
-                  divider: false,
                   go: () => location.reload(),
                 })
               }
@@ -2438,7 +2505,12 @@ function Desk({
         {ticket ? workspace(ticket) : listPage()}
       </div>
       {stack.map((p, i) => (
-        <Modal key={i + p.kind} title={p.kind} close={back}>
+        <Modal
+          key={i + p.kind}
+          title={p.kind}
+          player={p.kind === "Игрок" ? p.item : undefined}
+          close={back}
+        >
           {panel(p)}
           {i === stack.length - 1 && notice}
         </Modal>
@@ -2513,14 +2585,9 @@ function Desk({
         </Modal>
       )}
       {confirm && (
-        <Modal
-          small
-          divider={confirm.divider}
-          title="Подтверждение"
-          close={() => ask(null)}
-        >
-          <p>{confirm.text}</p>
-          <div className="row">
+        <Modal small title="Подтверждение" close={() => ask(null)}>
+          <p className="confirm-body">{confirm.text}</p>
+          <div className="row confirm-actions">
             <Button
               variant="outline"
               onClick={(e) =>

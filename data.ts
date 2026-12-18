@@ -252,6 +252,7 @@ export function seed() {
       time: t.updated,
       action: "Тикет обновлён",
       detail: statuses[t.s],
+      operation: null as (typeof requests)[number] | null,
     }));
   return { players, tickets, rounds, tx, requests, audit };
 }
