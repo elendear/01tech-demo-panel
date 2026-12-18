@@ -168,18 +168,7 @@ nav {
   font-size: 20px;
   letter-spacing: -0.7px;
 }
-.logo small {
-  font-size: 9px;
-  letter-spacing: 3.4px;
-  color: #b9bbc4;
-}
-nav label {
-  font-size: 10px;
-  letter-spacing: 1.1px;
-  color: #a1a4ae;
-  padding: 19px 12px 10px;
-  font-weight: 600;
-}
+
 nav button {
   background: transparent;
   border: 0;
@@ -205,11 +194,10 @@ nav .current b {
   background: var(--brand);
   color: black;
 }
-.bottom {
-  margin-top: auto;
-}
-.compact nav {
-  width: 62px;
+@media (min-width: 1200px) {
+  nav [data-upcoming="true"] {
+    margin-top: auto;
+  }
 }
 header {
   height: 65px;
@@ -305,15 +293,15 @@ small {
   font-style: normal;
 }
 .tabs {
-  gap: 26px;
+  gap: 6px;
   margin-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
 .tabs button {
-  padding: 0 2px 12px;
+  padding: 0 14px;
   color: var(--subtle);
-  border-radius: 0;
-  height: 41px;
+  border-radius: 7px 7px 0 0;
+  height: 40px;
 }
 .tabs .active {
   color: var(--ink);
@@ -726,14 +714,7 @@ details {
   th {
     padding: 0 4px;
   }
-  td .avatar {
-    display: none;
-  }
-  td time {
-    display: block;
-    white-space: normal;
-    width: 66px;
-  }
+
   td b {
     display: block;
     max-width: 145px;
@@ -1016,9 +997,6 @@ dialog:focus-visible {
   left: 0;
 }
 @media (max-width: 1400px) {
-  td time {
-    white-space: normal;
-  }
   td b {
     max-width: 128px;
   }
@@ -1118,9 +1096,7 @@ dialog:focus-visible {
     gap: 4px;
     transition: none;
   }
-  nav .logo,
-  nav label,
-  nav .bottom {
+  nav .logo {
     display: none;
   }
   .app nav button {
@@ -1168,7 +1144,7 @@ dialog:focus-visible {
     gap: 6px 14px;
   }
   .tabs button {
-    padding: 6px 0;
+    padding: 6px 10px;
   }
   .search {
     width: auto;
@@ -1394,4 +1370,25 @@ th[aria-sort] svg.lucide {
   .profile-rule {
     display: none;
   }
+}
+
+.timestamp {
+  display: block;
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+}
+.timestamp small {
+  margin-top: 2px;
+  line-height: 1.2;
+}
+.history-filters {
+  margin-bottom: 16px;
+}
+td:has(input[type="checkbox"]) {
+  user-select: none;
+}
+td input[type="checkbox"],
+th input[type="checkbox"] {
+  outline-offset: 3px;
 }

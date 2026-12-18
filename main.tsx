@@ -217,12 +217,12 @@ function Table({
                     {h}
                     {i === column ? (
                       direction === 1 ? (
-                        <I.ArrowUp />
+                        <I.ChevronUp />
                       ) : (
-                        <I.ArrowDown />
+                        <I.ChevronDown />
                       )
                     ) : (
-                      <I.ArrowUpDown />
+                      <I.ChevronsUpDown />
                     )}
                   </Button>
                 ) : (
@@ -254,7 +254,7 @@ function Table({
                 onClick={() => open?.(i)}
               >
                 {r.map((v, j) => (
-                  <TableCell key={j}>{v}</TableCell>
+                  <TableCell key={j}>{dateCell(v)}</TableCell>
                 ))}
               </TableRow>
             );
@@ -340,6 +340,36 @@ function Modal({ children, title, close, small = false }) {
   );
 }
 type Panel = { kind: string; item: any; tab?: number };
+const slaRanges = [
+  "Просрочено",
+  "До 5 мин",
+  "5–15 мин",
+  "15–30 мин",
+  "30–60 мин",
+  "От 60 мин",
+  "Без SLA",
+];
+function slaRange(t: Ticket, clock: number) {
+  if (t.s === 4) return slaRanges[6];
+  const seconds = t.sla - clock;
+  return slaRanges[
+    [0, 300, 900, 1800, 3600].filter((limit) => seconds >= limit).length
+  ];
+}
+function dateCell(value: React.ReactNode) {
+  if (
+    typeof value !== "string" ||
+    !/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/.test(value)
+  )
+    return value;
+  const [day, hour] = value.split(" ");
+  return (
+    <time className="timestamp">
+      {day}
+      <small>{hour}</small>
+    </time>
+  );
+}
 function App() {
   const [db, set] = state(seed),
     [page, pg] = state(0),
@@ -347,10 +377,15 @@ function App() {
     [role, roleTo] = state(1),
     [brand, brandTo] = state(""),
     [dark, theme] = state(false),
-    [color, accent] = state("#ff681c"),
+    [palette, setPalette] = state<Record<string, string>>({
+      "": "#ff681c",
+      NordBet: "#64a6ff",
+      LuckyFjord: "#36cba0",
+    }),
+    color = palette[brand],
     [tab, tabTo] = state(0),
     [filters, F] = state<Record<string, string>>({}),
-    [checked, C] = state<number[]>([]),
+    [checked, setChecked] = state<number[]>([]),
     [cursor, K] = state(-1),
     [stack, S] = state<Panel[]>([]),
     [popup, P] = state(""),
@@ -361,7 +396,6 @@ function App() {
     [draft, D] = state<Record<number, string>>({}),
     [note, N] = state(false),
     [extra, E] = state(false),
-    [compact, collapse] = state(false),
     [clock, tick] = state(0),
     [confirm, ask] = state<{ text: string; go: () => void } | null>(null),
     [comment, H] = state(""),
@@ -401,9 +435,14 @@ function App() {
       T(msg);
     }, 380);
   }
+  const anchor = useRef<number | null>(null);
+  function resetSelection() {
+    anchor.current = null;
+    setChecked([]);
+  }
   function clear() {
     F({});
-    C([]);
+    resetSelection();
     K(-1);
     E(false);
   }
@@ -431,7 +470,7 @@ function App() {
     S([]);
     P("");
     N(false);
-    C([]);
+    resetSelection();
     K(-1);
   }
   function push(kind: string, item: any, tab = 0) {
@@ -472,7 +511,7 @@ function App() {
     ok = (k, v) => !f[k] || f[k] === v,
     filter = (k, v) => {
       F({ ...f, [k]: v });
-      C([]);
+      resetSelection();
       K(-1);
     },
     pick = (k, options) => (
@@ -507,6 +546,7 @@ function App() {
         ok("Приоритет", t.priority) &&
         ok("Категория", t.cat) &&
         ok("Исполнитель", staff[t.a] || "Не назначен") &&
+        ok("SLA", slaRange(t, clock)) &&
         ok("VIP", t.p.vip ? "Только VIP" : "Без VIP"),
     )
     .sort((a, b) =>
@@ -516,6 +556,35 @@ function App() {
         sort.direction,
       ),
     );
+  const visibleChecked = queue.filter((t) => checked.includes(t.id));
+  const visibleIds = queue.map((t) => t.id).join(",");
+  useEffect(() => {
+    const ids = new Set(visibleIds.split(",").map(Number));
+    setChecked((prev) =>
+      prev.every((id) => ids.has(id)) ? prev : prev.filter((id) => ids.has(id)),
+    );
+    if (anchor.current !== null && !ids.has(anchor.current))
+      anchor.current = null;
+  }, [visibleIds]);
+  function toggleRow(id: number, shift: boolean) {
+    const from = shift ? queue.findIndex((t) => t.id === anchor.current) : -1;
+    const to = queue.findIndex((t) => t.id === id);
+    const range =
+      from < 0
+        ? [id]
+        : queue
+            .slice(Math.min(from, to), Math.max(from, to) + 1)
+            .map((t) => t.id);
+    if (from < 0) anchor.current = id;
+    setChecked((prev) => {
+      const next = new Set(prev),
+        remove = next.has(id);
+      for (const row of range)
+        if (remove) next.delete(row);
+        else next.add(row);
+      return [...next];
+    });
+  }
   const order = ticket && queue.includes(ticket) ? queue : tickets;
   const returnTo = useRef<number | null>(null);
   React.useLayoutEffect(() => {
@@ -594,7 +663,7 @@ function App() {
         else t.s = statuses.indexOf(v);
         record(t, assign ? "Исполнитель" : "Статус", v || "Не назначен");
       });
-      C([]);
+      resetSelection();
     });
   }
   function sla(t: Ticket) {
@@ -619,12 +688,18 @@ function App() {
   }
   const name = (p) => (
     <span className="person">
-      <Avatar name={p.name} />
       <span>
         {p.name}
         <small>{p.id}</small>
       </span>
-      {p.vip && <I.Crown className="gold" size={13} />}
+      {p.vip && (
+        <I.Crown
+          fill="currentColor"
+          aria-label={p.vip}
+          className="gold"
+          size={13}
+        />
+      )}
     </span>
   );
   const count = requests.filter((r) => r.status === "Ожидает").length,
@@ -646,12 +721,15 @@ function App() {
               ref={(el) => {
                 if (el)
                   el.indeterminate =
-                    checked.length > 0 && checked.length < queue.length;
+                    visibleChecked.length > 0 &&
+                    visibleChecked.length < queue.length;
               }}
-              checked={!!queue.length && checked.length === queue.length}
-              onChange={(e) =>
-                C(e.target.checked ? queue.map((t) => t.id) : [])
-              }
+              checked={!!queue.length && visibleChecked.length === queue.length}
+              disabled={!queue.length}
+              onChange={(e) => {
+                anchor.current = null;
+                setChecked(e.target.checked ? queue.map((t) => t.id) : []);
+              }}
             />,
             "Номер",
             "Тема",
@@ -670,13 +748,16 @@ function App() {
               aria-label={"Выбрать " + t.id}
               checked={checked.includes(t.id)}
               onClick={(e) => e.stopPropagation()}
+              title="Shift + клик — выбрать или снять выделение диапазона"
               onChange={(e) =>
-                C(
-                  e.target.checked
-                    ? [...checked, t.id]
-                    : checked.filter((i) => i !== t.id),
-                )
+                toggleRow(t.id, (e.nativeEvent as MouseEvent).shiftKey)
               }
+              onKeyDown={(e) => {
+                if (e.shiftKey && e.code === "Space") {
+                  e.preventDefault();
+                  if (!e.repeat) toggleRow(t.id, true);
+                }
+              }}
             />,
             <code>#{t.id}</code>,
             <b>{t.title}</b>,
@@ -691,13 +772,10 @@ function App() {
             t.a < 0 ? (
               <em>Не назначен</em>
             ) : (
-              <span className="person">
-                <Avatar name={staff[t.a]} />
-                {staff[t.a]}
-              </span>
+              <span className="person">{staff[t.a]}</span>
             ),
             sla(t),
-            <time>{t.updated}</time>,
+            t.updated,
           ])}
           open={(i) => visit(queue[i])}
         />
@@ -889,7 +967,7 @@ function App() {
       : r.status;
   const amount = (r: Request) =>
     r.type === "Фриспины" ? r.amount + " FS" : money(r.amount, r.t.p);
-  const selected = queue.filter((t) => checked.includes(t.id));
+  const selected = visibleChecked;
   function listPage() {
     return (
       <main key={page}>
@@ -975,7 +1053,6 @@ function App() {
                   aria-expanded={extra}
                   onClick={() => E(!extra)}
                 >
-                  <I.SlidersHorizontal />
                   Фильтры <I.ChevronDown />
                 </Button>
               </>
@@ -1033,6 +1110,7 @@ function App() {
             <div className="row tools">
               {pick("Исполнитель", [...staff, "Не назначен"])}
               {pick("VIP", ["Только VIP", "Без VIP"])}
+              {pick("SLA", slaRanges)}
               <Select
                 label="Все бренды"
                 value={brand}
@@ -1041,9 +1119,9 @@ function App() {
               />
             </div>
           </Toolbar>
-          <Toolbar open={!!checked.length}>
+          <Toolbar open={!!visibleChecked.length}>
             <div className="row tools">
-              Выбрано {checked.length}
+              Выбрано {visibleChecked.length}
               <Button
                 variant="outline"
                 onClick={() => change(selected, staff[role], true)}
@@ -1137,10 +1215,11 @@ function App() {
       </>
     );
   }
-  function summary(p: Player, t: Ticket) {
+  function summary(p: Player, t?: Ticket) {
     return (
       <>
         <div className="row">
+          <Avatar name={p.name} />
           {name(p)}
           <b>{p.vip}</b>
           <span className="end">{p.brand}</span>
@@ -1164,7 +1243,13 @@ function App() {
             Самоисключение до 30.06.2027. Финансовые операции запрещены.
           </Alert>
         )}
-        {actions(t)}
+        {t ? (
+          actions(t)
+        ) : (
+          <p className="muted">
+            У игрока нет тикетов. Для корректировки или бонуса нужен тикет.
+          </p>
+        )}
       </>
     );
   }
@@ -1507,7 +1592,7 @@ function App() {
           ))
         ) : (
           <>
-            <div className="row">
+            <div className="row history-filters">
               <NativeSelect
                 aria-label="Период"
                 value={period}
@@ -2111,27 +2196,40 @@ function App() {
         }
       }}
       data-orange={color === "#ff681c"}
-      className={"app " + (dark ? "dark " : "") + (compact ? "compact" : "")}
+      className={dark ? "app dark" : "app"}
       style={{ "--brand": color } as React.CSSProperties}
     >
       <nav aria-label="Разделы">
         <div className="logo">
-          <svg width="32" height="32" viewBox="0 0 32 32">
-            <path fill="var(--brand)" d="M1 29V3h8l14 16V3h8v26h-8L9 13v16Z" />
+          <svg
+            width="32"
+            height="32"
+            viewBox="0 0 32 32"
+            aria-hidden="true"
+            fill="var(--brand)"
+          >
+            {brand === brands[1] ? (
+              <path d="M1 22 12 3l6 10 5-7 9 16H1Zm1 3h28l-5 5H7Z" />
+            ) : brand ? (
+              <path
+                d="M16 1 30 6v11q-2 9-14 14Q4 26 2 17V6Z M9 22h4V14l6 8h4V9h-4v8l-6-8H9Z"
+                fillRule="evenodd"
+              />
+            ) : (
+              <path d="M1 29V3h8l14 16V3h8v26h-8L9 13v16Z" />
+            )}
           </svg>
-          <strong>
-            NordBet <small>GROUP</small>
-          </strong>
+          <strong>{brand || "NordBet"}</strong>
         </div>
-        <label>РАБОЧЕЕ МЕСТО</label>
-        {pages.map((x, i) => {
+        {[0, 1, 2, 3, 5, 4].map((i) => {
+          const x = pages[i];
           const Icon = icons[i];
           return (
             <Button
               variant="outline"
               key={x}
               title={i === 3 && role < 2 ? "Доступно тимлиду и Head" : x}
-              aria-label={compact ? x : undefined}
+              data-upcoming={i === 4}
               aria-current={page === i ? "page" : undefined}
               disabled={i === 4 || (i === 3 && role < 2)}
               onClick={() => home(i)}
@@ -2145,15 +2243,6 @@ function App() {
             </Button>
           );
         })}
-        <Button
-          variant="outline"
-          className="bottom"
-          title={compact ? "Развернуть меню" : "Свернуть меню"}
-          onClick={() => collapse(!compact)}
-        >
-          <I.PanelLeftClose />
-          <span>{compact ? "Развернуть меню" : "Свернуть меню"}</span>
-        </Button>
       </nav>
       <div className="body">
         <header className="row">
@@ -2253,7 +2342,7 @@ function App() {
                         ][i]
                       }
                       style={{ background: x, color: "black" }}
-                      onClick={() => accent(x)}
+                      onClick={() => setPalette({ ...palette, [brand]: x })}
                     >
                       {color === x && <I.Check />}
                     </Button>

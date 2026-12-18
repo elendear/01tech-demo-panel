@@ -45,9 +45,7 @@ try {
     await click(".theme");
     await check(".theme svg", "scale");
     await click(".theme");
-    await click(".bottom");
-    await check("nav", "width");
-    await p.locator(".bottom").evaluate((el) => el.click());
+
     await slow(1);
     await p.waitForTimeout(500);
     await click("tbody tr");

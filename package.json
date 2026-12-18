@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "node test.mjs && node motion.test.mjs && node sort.test.mjs",
+    "test": "node test.mjs && node motion.test.mjs && node sort.test.mjs && node queue.test.mjs",
     "audit:ui": "node audit.mjs"
   },
   "dependencies": {

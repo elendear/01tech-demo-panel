@@ -65,13 +65,7 @@ nav {
   flex-shrink: 0;
   overflow: clip;
 }
-nav label {
-  white-space: nowrap;
-}
-.compact nav :is(strong, label, span, b) {
-  visibility: hidden;
-  opacity: 0;
-}
+
 nav .logo {
   padding-left: 3px;
 }
@@ -164,22 +158,13 @@ aside {
   nav {
     transition: width 270ms var(--settle);
   }
-  nav :is(strong, label, button span, button b) {
-    transition:
-      opacity 150ms ease-out,
-      visibility 150ms;
-  }
-  .compact nav :is(strong, label, button span, button b) {
-    transition-duration: 85ms;
-  }
+
   .toast[data-timed="true"] {
     animation: toast-out 150ms ease-out 3150ms forwards;
   }
-  .bottom svg,
   .tools [aria-expanded] svg:last-child {
     transition: rotate 250ms var(--settle);
   }
-  .compact .bottom svg,
   .tools [aria-expanded="true"] svg:last-child {
     rotate: 180deg;
   }
@@ -251,20 +236,4 @@ aside {
   .expand[inert] {
     visibility: hidden;
   }
-}
-.compact nav :is(strong, label, span, b) {
-  overflow: clip;
-  max-width: 0;
-  padding-inline: 0;
-  margin-inline: 0;
-}
-.compact nav button {
-  justify-content: center;
-  gap: 0;
-  padding-inline: 0;
-}
-.compact nav .logo {
-  justify-content: center;
-  gap: 0;
-  padding: 0;
 }

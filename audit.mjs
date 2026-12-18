@@ -98,9 +98,12 @@ try {
     await click('[aria-label="Настройки демо"]');
     await click(".swatch");
     await esc();
-    await click(".bottom");
-    await check("compact");
-    await click(".bottom");
+    const brands = el("header select").first();
+    await brands.selectOption("NordBet");
+    await check("nordbet");
+    await brands.selectOption("LuckyFjord");
+    await check("luckyfjord");
+    await brands.selectOption("");
     await p.keyboard.press("j");
     await p.keyboard.press("j");
     await p.keyboard.press("Enter");
@@ -198,7 +201,7 @@ try {
       [2, "players"],
       [3, "rounds"],
       [4, "approvals"],
-      [6, "audit"],
+      [5, "audit"],
     ]) {
       await click("nav button:nth-of-type(" + i + ")");
       await check(page);
