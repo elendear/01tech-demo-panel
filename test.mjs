@@ -70,7 +70,7 @@ try {
   await click("Подтвердить");
   await wait();
   await role(1);
-  await sel('[aria-label="Уведомления"]').click();
+  await sel('button[aria-label^="Уведомления"]').click();
   await sel("dialog button").filter({ hasText: "Отклонена" }).click();
   assert.match(await sel(".feed").innerText(), /Вне условий/);
   await sel('[aria-label="Тема"]').click();
@@ -85,9 +85,9 @@ try {
   );
   await esc();
   await role(1);
-  await sel('[aria-label="Настройки демо"]').click();
-  await sel("dialog input").check();
-  await esc();
+  await sel('button[aria-label="Параметры демо"]').click();
+  await sel(".demo-tools input").check();
+  await sel('button[aria-label="Параметры демо"]').click();
   await click("Выдать бонус");
   await sel(".form input").first().fill("25");
   await sel(".form select").last().selectOption("Лояльность");
@@ -96,7 +96,6 @@ try {
   await click("Повторить");
   await wait();
   assert.match(await sel("aside").innerText(), /75,00/);
-  await sel('[aria-label="Настройки демо"]').click();
   await click("Сбросить демо");
   await click("Подтвердить");
   await sel("tbody").waitFor();

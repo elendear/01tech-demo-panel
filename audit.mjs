@@ -90,14 +90,14 @@ try {
     }
     await check("queue");
     for (let i = 1; i < 5; i++) {
-      await click('[aria-label="Настройки демо"]');
+      await click('[aria-label="Параметры демо"]');
       await el(".swatch").nth(i).click();
-      await esc();
+      await click('[aria-label="Параметры демо"]');
       await check("accent-" + i);
     }
-    await click('[aria-label="Настройки демо"]');
+    await click('[aria-label="Параметры демо"]');
     await click(".swatch");
-    await esc();
+    await click('[aria-label="Параметры демо"]');
     const brands = el("header select").first();
     await brands.selectOption("NordBet");
     await check("nordbet");
@@ -174,8 +174,11 @@ try {
     await by("Очередь");
     await by("#4819");
     await check("blocked");
-    await click('[aria-label="Настройки демо"]');
-    await check("settings");
+    await click('[aria-label="Параметры демо"]');
+    await check("demo-tools");
+    await click('[aria-label="Параметры демо"]');
+    await click('button[aria-label^="Уведомления"]');
+    await check("notifications");
     await esc();
     await click(".global");
     await check("search");

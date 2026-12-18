@@ -121,7 +121,14 @@ function Tag({ value }) {
       variant="secondary"
       className={
         "tag " +
-        (["Эскалация", "Отклонена", "Не закрыт", "Требует Head"].includes(value)
+        ([
+          "Самоисключение",
+          "Заблокирован",
+          "Эскалация",
+          "Отклонена",
+          "Не закрыт",
+          "Требует Head",
+        ].includes(value)
           ? "red"
           : [
                 "Решён",
@@ -130,13 +137,16 @@ function Tag({ value }) {
                 "Применена",
                 "Выполнена",
                 "Пройден",
+                "Активен",
               ].includes(value)
             ? "green"
             : ["В работе", "В процессе"].includes(value)
               ? "orange"
-              : value === "Новый"
-                ? "blue"
-                : "purple")
+              : value === "Отменён"
+                ? "cancelled"
+                : value === "Новый"
+                  ? "blue"
+                  : "purple")
       }
     >
       {value}
@@ -318,7 +328,12 @@ function Modal({ children, title, close, small = false }) {
       >
         <div className="row bar">
           {!pending && !small && (
-            <Button variant="outline" onClick={dismiss} aria-label="Назад">
+            <Button
+              variant="ghost"
+              className="flat"
+              onClick={dismiss}
+              aria-label="Назад"
+            >
               <I.ArrowLeft />
             </Button>
           )}
@@ -370,6 +385,18 @@ function dateCell(value: React.ReactNode) {
     </time>
   );
 }
+const updates = [
+  {
+    icon: I.Timer,
+    title: "Фильтр по SLA",
+    body: "В очереди откройте «Фильтры» и выберите, сколько времени осталось до ответа. Просроченные тикеты можно показать отдельно.",
+  },
+  {
+    icon: I.ListChecks,
+    title: "Выбор нескольких тикетов",
+    body: "Отметьте первый тикет, затем с зажатым Shift нажмите на флажок последнего. Чтобы снять выделение диапазона, повторите действие.",
+  },
+];
 function App() {
   const [db, set] = state(seed),
     [page, pg] = state(0),
@@ -393,6 +420,8 @@ function App() {
     [toast, T] = state(""),
     [busy, B] = state(false),
     [fail, Fail] = state(false),
+    [showTools, setTools] = state(false),
+    [seen, setSeen] = state<number[]>([]),
     [draft, D] = state<Record<number, string>>({}),
     [note, N] = state(false),
     [extra, E] = state(false),
@@ -703,7 +732,9 @@ function App() {
     </span>
   );
   const count = requests.filter((r) => r.status === "Ожидает").length,
-    unread = requests.filter((r) => r.owner === role && r.unread);
+    unread = requests.filter((r) => r.owner === role && r.unread),
+    notificationCount =
+      unread.length + (seen.includes(role) ? 0 : updates.length);
   function listing() {
     if (page === 0)
       return (
@@ -817,7 +848,7 @@ function App() {
             p.vip || "—",
             <Tag value={p.kyc} />,
             money(p.cash, p),
-            p.blocked ? "Самоисключение" : "Активен",
+            <Tag value={p.blocked ? "Самоисключение" : "Активен"} />,
           ])}
           open={(i) => push("Игрок", list[i])}
         />
@@ -988,7 +1019,8 @@ function App() {
           <div className="end row muted">
             <span>Обновлено в {updated}</span>
             <Button
-              variant="outline"
+              variant="ghost"
+              className="flat"
               aria-label="Обновить"
               onClick={() => {
                 L(true);
@@ -1225,8 +1257,8 @@ function App() {
           <span className="end">{p.brand}</span>
         </div>
         <p>
-          {p.country} · {p.blocked ? "Заблокирован" : "Активен"} · KYC{" "}
-          <Tag value={p.kyc} />
+          {p.country} · <Tag value={p.blocked ? "Заблокирован" : "Активен"} /> ·
+          KYC <Tag value={p.kyc} />
         </p>
         <div className="balance">
           <span>
@@ -1280,7 +1312,8 @@ function App() {
           <section>
             <div className="row">
               <Button
-                variant="outline"
+                variant="ghost"
+                className="flat"
                 onClick={() => {
                   returnTo.current = t.id;
                   focus(null);
@@ -1291,8 +1324,8 @@ function App() {
               </Button>
               <code>#{t.id}</code>
               <Button
-                variant="outline"
-                className="end"
+                variant="ghost"
+                className="end flat"
                 aria-label="Предыдущий"
                 disabled={!i}
                 onClick={() => visit(order[i - 1])}
@@ -1300,7 +1333,8 @@ function App() {
                 <I.ChevronLeft />
               </Button>
               <Button
-                variant="outline"
+                variant="ghost"
+                className="flat"
                 aria-label="Следующий"
                 disabled={i === order.length - 1}
                 onClick={() => visit(order[i + 1])}
@@ -1643,7 +1677,7 @@ function App() {
                           ? x.type + " " + money(x.sum, p)
                           : x.type + " " + amount(x) + " " + x.terms}
                 </div>,
-                get(x),
+                n === 7 ? get(x) : <Tag value={get(x)} />,
               ])}
               open={(i) =>
                 n === 5 || n === 7
@@ -2216,10 +2250,10 @@ function App() {
                 fillRule="evenodd"
               />
             ) : (
-              <path d="M1 29V3h8l14 16V3h8v26h-8L9 13v16Z" />
+              <path d="M3 3h11v11H3zM18 3h11v11H18zM3 18h11v11H3zM18 18h11v11H18z" />
             )}
           </svg>
-          <strong>{brand || "NordBet"}</strong>
+          <strong>{brand || "All brands"}</strong>
         </div>
         {[0, 1, 2, 3, 5, 4].map((i) => {
           const x = pages[i];
@@ -2270,21 +2304,48 @@ function App() {
           <Button
             variant="ghost"
             className="flat"
-            aria-label={"Уведомления"}
-            title={"Новых уведомлений — " + unread.length}
-            onClick={() => P("Уведомления")}
+            aria-label={
+              notificationCount
+                ? "Уведомления · новых " + notificationCount
+                : "Уведомления"
+            }
+            title={"Новых уведомлений — " + notificationCount}
+            onClick={() => {
+              if (!seen.includes(role)) setSeen([...seen, role]);
+              P("Уведомления");
+            }}
           >
             <I.Bell />
-            {unread.length || ""}
+            {notificationCount > 0 && (
+              <span className="notice-count">{notificationCount}</span>
+            )}
           </Button>
-          <Button
-            variant="ghost"
-            className="flat"
-            aria-label="Настройки демо"
-            onClick={() => P("Настройки демо")}
-          >
-            <I.Settings />
-          </Button>
+          <div className="row reset-tools">
+            <Button
+              variant="ghost"
+              className="flat"
+              onClick={() =>
+                ask({
+                  text: "Сбросить демо и удалить изменения?",
+                  go: () => location.reload(),
+                })
+              }
+            >
+              <I.RotateCcw />
+              Сбросить демо
+            </Button>
+            <Button
+              className="flat"
+              variant="ghost"
+              title="Параметры демо"
+              aria-label="Параметры демо"
+              aria-expanded={showTools}
+              aria-controls="demo-tools"
+              onClick={() => setTools(!showTools)}
+            >
+              <I.ChevronDown />
+            </Button>
+          </div>
           <Separator orientation="vertical" className="profile-rule" />
           <div className="person user">
             <Avatar name={staff[role]} />
@@ -2311,6 +2372,49 @@ function App() {
             </select>
           </div>
         </header>
+        {showTools && (
+          <div
+            className="row demo-tools"
+            id="demo-tools"
+            role="region"
+            aria-label="Параметры демо"
+          >
+            <h3>Акцентный цвет</h3>
+            <div className="row">
+              {["#ff681c", "#64a6ff", "#b599ff", "#36cba0", "#ff89b8"].map(
+                (x, i) => (
+                  <Button
+                    variant="outline"
+                    className="swatch"
+                    key={x}
+                    aria-pressed={color === x}
+                    aria-label={
+                      [
+                        "Оранжевый",
+                        "Голубой",
+                        "Фиолетовый",
+                        "Мятный",
+                        "Розовый",
+                      ][i]
+                    }
+                    style={{ background: x, color: "black" }}
+                    onClick={() => setPalette({ ...palette, [brand]: x })}
+                  >
+                    {color === x && <I.Check />}
+                  </Button>
+                ),
+              )}
+            </div>
+            <label className="row failure">
+              <input
+                type="checkbox"
+                checked={fail}
+                onChange={() => Fail(!fail)}
+              />{" "}
+              Ошибка следующего действия
+            </label>
+          </div>
+        )}
         {ticket ? workspace(ticket) : listPage()}
       </div>
       {stack.map((p, i) => (
@@ -2321,55 +2425,7 @@ function App() {
       ))}
       {popup && (
         <Modal small title={popup} close={() => P("")}>
-          {popup === "Настройки демо" ? (
-            <>
-              <h3>Акцентный цвет</h3>
-              <div className="row">
-                {["#ff681c", "#64a6ff", "#b599ff", "#36cba0", "#ff89b8"].map(
-                  (x, i) => (
-                    <Button
-                      variant="outline"
-                      className="swatch"
-                      key={x}
-                      aria-pressed={color === x}
-                      aria-label={
-                        [
-                          "Оранжевый",
-                          "Голубой",
-                          "Фиолетовый",
-                          "Мятный",
-                          "Розовый",
-                        ][i]
-                      }
-                      style={{ background: x, color: "black" }}
-                      onClick={() => setPalette({ ...palette, [brand]: x })}
-                    >
-                      {color === x && <I.Check />}
-                    </Button>
-                  ),
-                )}
-              </div>
-              <label className="row failure">
-                <input
-                  type="checkbox"
-                  checked={fail}
-                  onChange={() => Fail(!fail)}
-                />{" "}
-                Ошибка следующего действия
-              </label>
-              <Button
-                variant="outline"
-                onClick={() =>
-                  ask({
-                    text: "Сбросить демо и удалить изменения?",
-                    go: () => location.reload(),
-                  })
-                }
-              >
-                Сбросить демо
-              </Button>
-            </>
-          ) : popup === "Поиск" ? (
+          {popup === "Поиск" ? (
             <>
               <Input
                 autoFocus
@@ -2408,21 +2464,30 @@ function App() {
                 </Button>
               ))}
             </>
-          ) : unread.length ? (
-            unread.map((r) => (
-              <Button
-                variant="outline"
-                key={r.id}
-                onClick={() => {
-                  r.unread = false;
-                  visit(r.t);
-                }}
-              >
-                №{r.id} · {r.status} · #{r.t.id}
-              </Button>
-            ))
           ) : (
-            "Нет новых уведомлений"
+            <div className="inbox">
+              {unread.map((r) => (
+                <Button
+                  variant="outline"
+                  key={r.id}
+                  onClick={() => {
+                    r.unread = false;
+                    visit(r.t);
+                  }}
+                >
+                  №{r.id} · {r.status} · #{r.t.id}
+                </Button>
+              ))}
+              {updates.map(({ icon: Icon, title, body }) => (
+                <div className="news" key={title}>
+                  <Icon />
+                  <div>
+                    <b>{title}</b>
+                    <p>{body}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </Modal>
       )}

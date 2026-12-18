@@ -58,7 +58,7 @@ try {
     await slow(1);
     await p.locator("dialog").waitFor({ state: "detached" });
     await slow(0.1);
-    await click('[aria-label="Настройки демо"]');
+    await click('button[aria-label^="Уведомления"]');
     await p.waitForTimeout(140);
     await check("dialog", "transform");
     await p.keyboard.press("Escape");

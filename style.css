@@ -601,13 +601,12 @@ dialog::backdrop {
 .small {
   width: 460px;
   margin: auto;
-  height: auto;
+  height: fit-content;
   max-height: 80vh;
   border-radius: 14px;
 }
 .wrap {
-  padding: 20px 24px;
-  min-height: 100%;
+  padding: 24px 26px;
   overflow-wrap: anywhere;
 }
 .bar {
@@ -908,19 +907,19 @@ dialog:focus-visible {
   outline-offset: -3px;
 }
 .bar {
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
 }
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 22px 20px;
 }
 .fields .link {
   grid-column: 1/-1;
 }
 .form {
-  gap: 14px;
+  gap: 22px;
 }
 .form label,
 .decision {
@@ -938,7 +937,7 @@ dialog:focus-visible {
   height: 74px;
 }
 .form small {
-  margin-top: -10px;
+  margin-top: -16px;
 }
 .form .preview {
   border-radius: 8px;
@@ -961,7 +960,7 @@ dialog:focus-visible {
 }
 .decision {
   display: block;
-  margin-top: 16px;
+  margin-block: 22px;
 }
 .failure {
   margin: 18px 0;
@@ -1238,7 +1237,8 @@ dialog:focus-visible {
 .primary:disabled {
   opacity: 1;
   background: color-mix(in srgb, var(--action) 70%, #656565);
-  border: 1px dashed #ffffffab;
+  border: 0;
+  opacity: 0.72;
 }
 td {
   height: 48px;
@@ -1391,4 +1391,114 @@ td:has(input[type="checkbox"]) {
 td input[type="checkbox"],
 th input[type="checkbox"] {
   outline-offset: 3px;
+}
+
+/* A single focus indicator, including compound fields. */
+.app :is(button, input, textarea, select):focus-visible {
+  box-shadow: none;
+}
+.app .search input:focus {
+  box-shadow: none;
+  outline: 0;
+}
+.app .search:focus-within,
+.app :is(input:not([type="checkbox"]), textarea, select):focus-visible {
+  outline-offset: 0;
+  border-color: transparent;
+}
+.app .search input:focus-visible {
+  outline: 0;
+}
+.app .user select:focus-visible {
+  outline: 0;
+}
+.app .primary {
+  border: 0;
+}
+.cancelled {
+  color: var(--subtle);
+  background: var(--bg);
+}
+.wrap .history-filters {
+  margin-block: 20px;
+}
+.wrap > h2 {
+  margin-block: 20px;
+}
+.wrap > .wraprow {
+  gap: 12px;
+}
+.wrap .balance {
+  margin-block: 22px;
+}
+.form > .row {
+  gap: 20px;
+}
+.form > .row label {
+  flex: 1;
+}
+.reset-tools {
+  gap: 0;
+}
+.reset-tools button:last-child {
+  padding-inline: 4px;
+}
+.reset-tools [aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.demo-tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 20px;
+  padding: 12px 26px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.demo-tools :is(h3, .failure) {
+  margin: 0;
+  font-size: 13px;
+}
+.demo-tools .swatch {
+  height: 28px;
+  width: 28px;
+}
+.notice-count {
+  background: var(--action);
+  color: white;
+  border-radius: 12px;
+  min-width: 18px;
+  padding: 2px 4px;
+  font-size: 11px;
+}
+.inbox {
+  display: grid;
+  gap: 16px;
+}
+.news {
+  display: flex;
+  gap: 14px;
+  line-height: 1.5;
+}
+.news + .news {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.news svg {
+  color: var(--link);
+  margin-top: 2px;
+}
+.news p {
+  margin: 4px 0 0;
+  color: var(--subtle);
+}
+@media (max-width: 1400px) {
+  .global {
+    width: min(27vw, 350px);
+    margin-left: 6px;
+  }
+}
+@media (max-width: 960px) {
+  .global {
+    width: auto;
+  }
 }
