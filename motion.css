@@ -1,0 +1,270 @@
+/* One motion curve for surfaces that move as a unit. */
+.app {
+  --settle: cubic-bezier(0.2, 0, 0, 1);
+  --quick: 120ms ease-out;
+  overflow: clip;
+}
+button,
+select,
+input,
+textarea,
+.search,
+tr[tabindex] {
+  transition:
+    background-color var(--quick),
+    border-color var(--quick),
+    color var(--quick),
+    scale 150ms ease-out;
+}
+.changing-theme *:not(.theme svg) {
+  transition: none !important;
+}
+.theme {
+  display: grid;
+  grid-template-columns: 17px;
+}
+.theme svg {
+  grid-area: 1/1;
+  transition:
+    opacity 300ms var(--settle),
+    scale 300ms var(--settle),
+    filter 300ms var(--settle);
+}
+.theme[aria-pressed="false"] svg:first-child,
+.theme[aria-pressed="true"] svg:last-child {
+  opacity: 0;
+}
+.tabs {
+  position: relative;
+}
+.tab-line {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  width: 1px;
+  transform-origin: left;
+  background: var(--accent);
+  pointer-events: none;
+}
+.expand {
+  height: var(--height);
+  flex: none;
+  overflow: clip;
+  opacity: 1;
+  transition:
+    height 240ms var(--settle),
+    opacity 150ms ease-out;
+}
+.expand[inert] {
+  height: 0;
+  opacity: 0;
+  transition-duration: 160ms, 100ms;
+}
+nav {
+  flex-shrink: 0;
+  overflow: clip;
+}
+nav label {
+  white-space: nowrap;
+}
+.compact nav :is(strong, label, span, b) {
+  visibility: hidden;
+  opacity: 0;
+}
+nav .logo {
+  padding-left: 3px;
+}
+nav button {
+  overflow: clip;
+}
+nav .logo svg {
+  flex: none;
+}
+nav button svg {
+  flex: none;
+}
+dialog {
+  transition:
+    opacity 220ms ease-out,
+    transform 400ms var(--settle);
+}
+dialog.small {
+  transition-duration: 180ms, 350ms;
+}
+dialog::backdrop {
+  transition: opacity 200ms ease-out;
+}
+dialog[data-instant="true"],
+dialog[data-instant="true"]::backdrop {
+  transition-duration: 0s;
+}
+dialog[data-closing] {
+  pointer-events: none;
+  opacity: 0;
+  transition-duration: 150ms, 180ms;
+}
+dialog[data-closing]::backdrop {
+  opacity: 0;
+  transition-duration: 140ms;
+}
+dialog[data-closing] .wrap {
+  pointer-events: none;
+}
+dialog:not(.small):has(+ dialog:not(.small):not([data-closing])) {
+  transform: translateX(-22px);
+  transition-duration: 180ms;
+}
+.toast,
+.empty,
+.feed .msg:last-child,
+.box > .scroll,
+details pre,
+main,
+.workspace,
+aside {
+  transition: opacity 140ms ease-out;
+}
+.toast {
+  transition:
+    opacity 160ms ease-out,
+    translate 240ms var(--settle);
+}
+.feed .msg:last-child {
+  transition:
+    opacity 150ms ease-out,
+    translate 220ms var(--settle);
+}
+@starting-style {
+  dialog[open],
+  dialog[open]::backdrop,
+  .toast,
+  .empty,
+  .feed .msg:last-child,
+  .box > .scroll,
+  details[open] pre,
+  main,
+  .workspace,
+  aside {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:enabled:active:not(nav button, .tabs button, .full, .link, .global) {
+    scale: 0.96;
+  }
+  .theme[aria-pressed="false"] svg:first-child,
+  .theme[aria-pressed="true"] svg:last-child {
+    scale: 0.25;
+    filter: blur(4px);
+  }
+  .tab-line {
+    transition: transform 400ms var(--settle);
+  }
+  nav {
+    transition: width 270ms var(--settle);
+  }
+  nav :is(strong, label, button span, button b) {
+    transition:
+      opacity 150ms ease-out,
+      visibility 150ms;
+  }
+  .compact nav :is(strong, label, button span, button b) {
+    transition-duration: 85ms;
+  }
+  .toast[data-timed="true"] {
+    animation: toast-out 150ms ease-out 3150ms forwards;
+  }
+  .bottom svg,
+  .tools [aria-expanded] svg:last-child {
+    transition: rotate 250ms var(--settle);
+  }
+  .compact .bottom svg,
+  .tools [aria-expanded="true"] svg:last-child {
+    rotate: 180deg;
+  }
+  .spinning {
+    animation: spin 400ms linear;
+  }
+  main,
+  .workspace {
+    transition:
+      opacity 140ms ease-out,
+      translate 220ms var(--settle);
+  }
+  aside {
+    transition:
+      opacity 160ms ease-out,
+      translate 300ms var(--settle);
+  }
+  dialog[data-closing]:not(.small) {
+    transform: translateX(32%);
+  }
+  dialog.small[data-closing] {
+    transform: scale(0.99);
+  }
+  @starting-style {
+    dialog[open]:not(.small) {
+      transform: translateX(55%);
+    }
+    dialog.small[open] {
+      transform: scale(0.98);
+    }
+    .toast {
+      translate: 0 12px;
+    }
+    main {
+      translate: 0 8px;
+    }
+    .workspace {
+      translate: 8px 0;
+    }
+    aside {
+      translate: 16px 0;
+    }
+    .feed .msg:last-child {
+      translate: 0 6px;
+    }
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    translate: 0 -12px;
+    filter: blur(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app *,
+  dialog::backdrop {
+    transition-property: opacity;
+    transition-duration: 100ms;
+  }
+  dialog:not(.small):has(+ dialog:not(.small):not([data-closing])) {
+    transform: none;
+  }
+  .expand[inert] {
+    visibility: hidden;
+  }
+}
+.compact nav :is(strong, label, span, b) {
+  overflow: clip;
+  max-width: 0;
+  padding-inline: 0;
+  margin-inline: 0;
+}
+.compact nav button {
+  justify-content: center;
+  gap: 0;
+  padding-inline: 0;
+}
+.compact nav .logo {
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+}

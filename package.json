@@ -1,0 +1,26 @@
+{
+  "name": "support-desk",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node test.mjs && node motion.test.mjs && node sort.test.mjs",
+    "audit:ui": "node audit.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.0",
+    "lucide-react": "^0.562.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.57.0",
+    "prettier": "^3.7.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.3.0"
+  }
+}

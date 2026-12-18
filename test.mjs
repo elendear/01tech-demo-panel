@@ -1,0 +1,111 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ channel: "chrome" });
+const server = await (
+  await import("vite")
+).preview({ preview: { host: "127.0.0.1", port: 4173 } });
+try {
+  const p = await browser.newPage({ viewport: { width: 1280, height: 850 } });
+  p.setDefaultTimeout(6000);
+  p.on("pageerror", console.error);
+  await p.goto("http://127.0.0.1:4173");
+  const sel = (x) => p.locator(x),
+    click = async (x) => p.getByText(x, { exact: true }).last().click(),
+    role = (x) => sel('[aria-label="Роль"]').selectOption({ index: x }),
+    esc = () => p.keyboard.press("Escape"),
+    wait = () => p.waitForTimeout(500);
+  await sel("tbody").waitFor();
+  for (const width of [1280, 1401, 1440, 1551, 1920]) {
+    await p.setViewportSize({ width, height: 850 });
+    console.log(
+      width,
+      await sel(".scroll").evaluate((x) => x.scrollWidth - x.clientWidth),
+    );
+    if (width === 1280) await p.screenshot({ path: "queue.png" });
+  }
+  await p.setViewportSize({ width: 1280, height: 850 });
+  await click("#4821");
+  await sel("textarea").fill("черновик");
+  await click("Открыть полную карточку");
+  await click("Игровая история");
+  await click("R-884261");
+  await esc();
+  await esc();
+  assert.equal(await sel("textarea").inputValue(), "черновик");
+  await sel("aside button").filter({ hasText: "R-884261" }).click();
+  await click("Создать корректировку");
+  await click("Отправить на апрув");
+  await click("Подтвердить");
+  await wait();
+  await sel("aside button").filter({ hasText: "R-884261" }).click();
+  await click("Корректировка №302 · Ожидает");
+  assert.ok(await p.getByText("Одобрить", { exact: true }).isDisabled());
+  await esc();
+  await esc();
+  await role(2);
+  await click("Апрувы");
+  await click("Требует Head");
+  assert.ok(await p.getByText("Одобрить", { exact: true }).isDisabled());
+  await esc();
+  await click("302");
+  await click("Одобрить");
+  await click("Подтвердить");
+  await wait();
+  await click("Очередь тикетов");
+  await click("#4821");
+  assert.match(await sel("aside").innerText(), /982,10/);
+  await sel("article select").nth(2).selectOption({ index: 3 });
+  await click("Отправить");
+  await wait();
+  await sel("article select").first().selectOption("Решён");
+  await wait();
+  await click("Очередь");
+  await click("#4819");
+  assert.ok(await p.getByText("Корректировка", { exact: true }).isDisabled());
+  await role(3);
+  await click("Апрувы");
+  await click("301");
+  await sel("textarea").fill("Вне условий акции");
+  await click("Отклонить");
+  await click("Подтвердить");
+  await wait();
+  await role(1);
+  await sel('[aria-label="Уведомления"]').click();
+  await sel("dialog button").filter({ hasText: "Отклонена" }).click();
+  assert.match(await sel(".feed").innerText(), /Вне условий/);
+  await sel('[aria-label="Тема"]').click();
+  await click("Выдать бонус");
+  await esc();
+  await role(0);
+  await click("Выдать бонус");
+  await sel(".form input").first().fill("25");
+  await sel(".form select").last().selectOption("Лояльность");
+  assert.ok(
+    await p.getByText("Отправить на апрув", { exact: true }).isEnabled(),
+  );
+  await esc();
+  await role(1);
+  await sel('[aria-label="Настройки демо"]').click();
+  await sel("dialog input").check();
+  await esc();
+  await click("Выдать бонус");
+  await sel(".form input").first().fill("25");
+  await sel(".form select").last().selectOption("Лояльность");
+  await click("Применить");
+  await click("Подтвердить");
+  await click("Повторить");
+  await wait();
+  assert.match(await sel("aside").innerText(), /75,00/);
+  await sel('[aria-label="Настройки демо"]').click();
+  await click("Сбросить демо");
+  await click("Подтвердить");
+  await sel("tbody").waitFor();
+  await p.keyboard.press("j");
+  await p.keyboard.press("Enter");
+  await sel("aside").waitFor();
+  assert.match(await sel("aside").innerText(), /342,10/);
+  console.log("OK");
+} finally {
+  await browser.close();
+  server.httpServer.close();
+}
