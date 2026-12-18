@@ -6,6 +6,7 @@ export type Panel = { kind: string; item: any; tab?: number };
 export interface Snapshot {
   db: Data;
   startedAt: number;
+  shift?: { seconds: number[]; since: number; paused: boolean };
   page: number;
   ticket: Ticket | null;
   role: number;

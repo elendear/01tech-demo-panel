@@ -35,10 +35,6 @@ import {
 import { Card } from "@/components/ui/card";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Avatar as ProfileAvatar,
-  AvatarFallback,
-} from "@/components/ui/avatar";
 import { Alert } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import React, { useState as state, useEffect, useRef, ReactNode } from "react";
@@ -121,18 +117,6 @@ function referenceText(text: string) {
 }
 const match = (v: string, q = "") =>
   v.toLowerCase().includes(q.trim().toLowerCase());
-function Avatar({ name }) {
-  return (
-    <ProfileAvatar size="sm" aria-hidden className="avatar">
-      <AvatarFallback>
-        {name
-          .split(" ")
-          .map((x) => x[0])
-          .join("")}
-      </AvatarFallback>
-    </ProfileAvatar>
-  );
-}
 function Tag({ value }) {
   return (
     <Badge
@@ -563,6 +547,21 @@ function Desk({
       return () => clearTimeout(id);
     }
   }, [toast]);
+  const [shift, setShift] = state(() => saved?.shift ?? {
+    seconds: staff.map(() => 0), since: elapsed(), paused: false,
+  });
+  const worked = shift.seconds[role] + (shift.paused ? 0 : Math.max(0, clock - shift.since));
+  const duration = [Math.floor(worked / 3600), Math.floor(worked / 60) % 60, worked % 60]
+    .map(n => String(n).padStart(2, "0")).join(":");
+  function checkpoint(paused: boolean) {
+    const now = elapsed();
+    const seconds = [...shift.seconds];
+    if (!shift.paused) seconds[role] += Math.max(0, now - shift.since);
+    setShift({ seconds, since: now, paused });
+  }
+  const activity = db.audit.filter(a => a.actor === role);
+  const resolved = new Set(activity.filter(a => a.action === "Статус" && a.detail === "Решён").map(a => a.t.id)).size;
+  const replies = activity.filter(a => a.action === "Ответ").length;
   function run(
     fn: () => void | string,
     msg = "Изменения сохранены",
@@ -695,6 +694,7 @@ function Desk({
       !saveDesk({
         db,
         startedAt,
+        shift,
         anchor: anchor.current,
         page,
         ticket,
@@ -725,6 +725,7 @@ function Desk({
   }, [
     db,
     startedAt,
+    shift,
     page,
     ticket,
     role,
@@ -843,7 +844,7 @@ function Desk({
         )
       )
         return;
-      if (busy || stack.length || popup || confirm) return;
+      if (shift.paused || busy || stack.length || popup || confirm) return;
       if ((e.ctrlKey || e.metaKey) && e.code === "KeyK") {
         e.preventDefault();
         lookup();
@@ -2727,6 +2728,22 @@ function Desk({
             </Button>
           );
         })}
+        <section className="shift" aria-label="Моя смена">
+          <div className="shift-header">
+            <div>Моя смена<time>{duration}</time></div>
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Поставить на паузу"
+              aria-label="Поставить на паузу"
+              onClick={() => checkpoint(true)}
+            >
+              <I.Pause fill="currentColor" aria-hidden="true" />
+            </Button>
+          </div>
+          <div>Решено тикетов<strong>{resolved}</strong></div>
+          <div>Ответов игрокам<strong>{replies}</strong></div>
+        </section>
       </nav>
       <div className="body">
         {storageFailed && (
@@ -2814,12 +2831,12 @@ function Desk({
               const i = roles.indexOf(v);
               retry.current = null;
               T("");
+              checkpoint(false);
               roleTo(i);
               clear();
               if (page === 3 && i < 2) home();
             }}
           >
-            <Avatar name={staff[role]} />
             <div>
               {staff[role]}
               <small>{roles[role]}</small>
@@ -2982,6 +2999,14 @@ function Desk({
       {busy && (
         <Modal small title="Выполняем действие…" close={() => {}}>
           <Skeleton className="skeleton short" />
+        </Modal>
+      )}
+      {shift.paused && (
+        <Modal small title="Смена на паузе" close={() => checkpoint(false)}>
+          <p>Рабочее время остановлено. Сроки SLA продолжают идти.</p>
+          <Button className="primary full" onClick={() => checkpoint(false)}>
+            <I.Play />Продолжить работу
+          </Button>
         </Modal>
       )}
       {!stack.length && notice}
