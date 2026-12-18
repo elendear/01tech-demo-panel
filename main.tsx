@@ -2629,6 +2629,18 @@ function Desk({
         return editor();
     }
   }
+  const [resultLimit, setResultLimit] = state(6);
+  React.useLayoutEffect(() => {
+    if (popup !== "Поиск") return;
+    const resize = () => {
+      // Reserve the header and input, then allow two lines per result.
+      const rows = Math.floor((window.innerHeight * 0.8 - 180) / 58);
+      setResultLimit(Math.max(1, Math.min(6, rows)));
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, [popup]);
   const results = [
     ...tickets.map((t) => ({
       title: "#" + t.id + " " + t.title,
@@ -2893,17 +2905,18 @@ function Desk({
                 onChange={(e) => Q(e.target.value)}
               />
               <p role="status" className="muted">
-                {results.length > 20
-                  ? "Первые 20 из " + results.length + " · Уточните запрос"
+                {results.length > resultLimit
+                  ? `Показано ${resultLimit} из ${results.length} · Уточните запрос`
                   : results.length
                     ? "Найдено " + results.length
                     : "Совпадений нет. Проверьте номер или выберите другой бренд."}
               </p>
-              {results.slice(0, 20).map((x) => (
+              {results.slice(0, resultLimit).map((x, index) => (
                 <Button
                   variant="ghost"
                   key={x.title}
-                  className="flat full result"
+                  className={query ? "flat full result" : "flat full result suggestion"}
+                  style={{ animationDelay: `${index * 30}ms` }}
                   onClick={x.go}
                 >
                   <span>{referenceText(x.title)}</span>

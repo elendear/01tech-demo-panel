@@ -143,6 +143,13 @@ aside {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  @keyframes suggestion-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .result.suggestion {
+    animation: suggestion-in 150ms ease-out backwards;
+  }
   button:enabled:active:not(nav button, .tabs button, .full, .link, .global) {
     scale: 0.96;
   }
