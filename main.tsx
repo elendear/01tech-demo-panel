@@ -1,12 +1,18 @@
+import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "@/components/ui/collapsible";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import "./theme.css";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+import { Select, ActionMenu } from "@/components/ui/dropdown";
 import {
   Table as DataTable,
   TableBody,
@@ -77,35 +83,9 @@ const money = (n: number, p: Player) =>
   p.unit;
 const match = (v: string, q = "") =>
   v.toLowerCase().includes(q.trim().toLowerCase());
-function Select({
-  options,
-  value,
-  on,
-  label = "",
-  name = "",
-  disabled = false,
-}) {
-  return (
-    <NativeSelect
-      aria-label={name || label || value}
-      disabled={disabled}
-      value={value || ""}
-      onChange={(e) => on(e.target.value)}
-    >
-      {label && <NativeSelectOption value="">{label}</NativeSelectOption>}
-      {options.map((x) => (
-        <NativeSelectOption key={x}>{x}</NativeSelectOption>
-      ))}
-    </NativeSelect>
-  );
-}
 function Avatar({ name }) {
   return (
-    <ProfileAvatar
-      size="sm"
-      aria-hidden
-      className={"avatar a" + (name.charCodeAt(0) % 5)}
-    >
+    <ProfileAvatar size="sm" aria-hidden className="avatar">
       <AvatarFallback>
         {name
           .split(" ")
@@ -146,7 +126,7 @@ function Tag({ value }) {
                 ? "cancelled"
                 : value === "Новый"
                   ? "blue"
-                  : "purple")
+                  : "neutral")
       }
     >
       {value}
@@ -253,6 +233,8 @@ function Table({
                 className={cursor === i ? "cursor" : ""}
                 onKeyDown={(e) => {
                   if (
+                    !e.nativeEvent.isComposing &&
+                    e.nativeEvent.keyCode !== 229 &&
                     (e.key === "Enter" || e.key === " ") &&
                     e.target === e.currentTarget
                   ) {
@@ -281,7 +263,7 @@ function Table({
     </div>
   );
 }
-function Modal({ children, title, close, small = false }) {
+function Modal({ children, title, close, small = false, divider = true }) {
   const ref = useRef<HTMLDialogElement>(null);
   const pending = title === "Выполняем действие…";
   async function dismiss() {
@@ -319,38 +301,40 @@ function Modal({ children, title, close, small = false }) {
           dismiss();
       }}
     >
-      <div
-        className="wrap"
-        onKeyDownCapture={(e) => {
-          if (ref.current?.dataset.closing && e.key !== "Escape")
-            e.preventDefault();
-        }}
-      >
-        <div className="row bar">
-          {!pending && !small && (
-            <Button
-              variant="ghost"
-              className="flat"
-              onClick={dismiss}
-              aria-label="Назад"
-            >
-              <I.ArrowLeft />
-            </Button>
-          )}
-          <h2>{title}</h2>
-          {!pending && (
-            <Button
-              variant="ghost"
-              className="end flat"
-              aria-label="Закрыть"
-              onClick={dismiss}
-            >
-              <I.X />
-            </Button>
-          )}
+      <ScrollArea className="modal-scroll">
+        <div
+          className="wrap"
+          onKeyDownCapture={(e) => {
+            if (ref.current?.dataset.closing && e.key !== "Escape")
+              e.preventDefault();
+          }}
+        >
+          <div className={divider ? "row bar" : "row bar plain"}>
+            {!pending && !small && (
+              <Button
+                variant="ghost"
+                className="flat"
+                onClick={dismiss}
+                aria-label="Назад"
+              >
+                <I.ArrowLeft />
+              </Button>
+            )}
+            <h2>{title}</h2>
+            {!pending && (
+              <Button
+                variant="ghost"
+                className="end flat"
+                aria-label="Закрыть"
+                onClick={dismiss}
+              >
+                <I.X />
+              </Button>
+            )}
+          </div>
+          {children}
         </div>
-        {children}
-      </div>
+      </ScrollArea>
     </dialog>
   );
 }
@@ -403,7 +387,11 @@ function App() {
     [ticket, focus] = state<Ticket | null>(null),
     [role, roleTo] = state(1),
     [brand, brandTo] = state(""),
-    [dark, theme] = state(false),
+    [manualTheme, theme] = state<boolean | null>(null),
+    [systemDark, setSystemDark] = state(
+      () => matchMedia("(prefers-color-scheme: dark)").matches,
+    ),
+    dark = manualTheme ?? systemDark,
     [palette, setPalette] = state<Record<string, string>>({
       "": "#ff681c",
       NordBet: "#64a6ff",
@@ -426,13 +414,23 @@ function App() {
     [note, N] = state(false),
     [extra, E] = state(false),
     [clock, tick] = state(0),
-    [confirm, ask] = state<{ text: string; go: () => void } | null>(null),
+    [confirm, ask] = state<{
+      text: string;
+      go: () => void;
+      divider?: boolean;
+    } | null>(null),
     [comment, H] = state(""),
     [form, U] = state<any>({}),
     [period, Period] = state(""),
     [status, Status] = state(""),
     [updated, setUpdated] = state(() => date().slice(-5)),
     [loading, L] = state(true);
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => setSystemDark(media.matches);
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
   const retry = useRef<null | (() => void)>(null);
   useEffect(() => {
     const timer = setInterval(() => tick((v) => v + 1), 1000);
@@ -546,6 +544,13 @@ function App() {
     pick = (k, options) => (
       <Select
         key={k}
+        searchable={[
+          "Игра",
+          "Исполнитель",
+          "Сотрудник",
+          "Инициатор",
+          "Действие",
+        ].includes(k)}
         label={k}
         options={options}
         value={f[k]}
@@ -640,6 +645,13 @@ function App() {
   }
   React.useLayoutEffect(() => {
     function key(e: KeyboardEvent) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (
+        (e.target as HTMLElement).closest?.(
+          ".drop-popup, [aria-expanded='true']:is(.drop-trigger, .user)",
+        )
+      )
+        return;
       if (busy || stack.length || popup || confirm) return;
       if ((e.ctrlKey || e.metaKey) && e.code === "KeyK") {
         e.preventDefault();
@@ -746,20 +758,17 @@ function App() {
             K(-1);
           }}
           heads={[
-            <input
-              type="checkbox"
+            <Checkbox
               aria-label="Выбрать все"
-              ref={(el) => {
-                if (el)
-                  el.indeterminate =
-                    visibleChecked.length > 0 &&
-                    visibleChecked.length < queue.length;
-              }}
+              indeterminate={
+                visibleChecked.length > 0 &&
+                visibleChecked.length < queue.length
+              }
               checked={!!queue.length && visibleChecked.length === queue.length}
               disabled={!queue.length}
-              onChange={(e) => {
+              onCheckedChange={(selected) => {
                 anchor.current = null;
-                setChecked(e.target.checked ? queue.map((t) => t.id) : []);
+                setChecked(selected ? queue.map((t) => t.id) : []);
               }}
             />,
             "Номер",
@@ -774,21 +783,14 @@ function App() {
             "Обновлён",
           ]}
           rows={queue.map((t) => [
-            <input
-              type="checkbox"
+            <Checkbox
               aria-label={"Выбрать " + t.id}
               checked={checked.includes(t.id)}
               onClick={(e) => e.stopPropagation()}
               title="Shift + клик — выбрать или снять выделение диапазона"
-              onChange={(e) =>
-                toggleRow(t.id, (e.nativeEvent as MouseEvent).shiftKey)
+              onCheckedChange={(_, details) =>
+                toggleRow(t.id, (details.event as MouseEvent).shiftKey)
               }
-              onKeyDown={(e) => {
-                if (e.shiftKey && e.code === "Space") {
-                  e.preventDefault();
-                  if (!e.repeat) toggleRow(t.id, true);
-                }
-              }}
             />,
             <code>#{t.id}</code>,
             <b>{t.title}</b>,
@@ -1160,16 +1162,14 @@ function App() {
               >
                 Назначить на себя
               </Button>
-              <Select
+              <ActionMenu
                 label="Сменить статус"
-                value=""
                 options={statuses}
                 on={(v) => v && change(selected, v)}
               />
               {role >= 2 && (
-                <Select
+                <ActionMenu
                   label="Назначить"
-                  value=""
                   options={staff}
                   on={(v) => v && change(selected, v, true)}
                 />
@@ -1358,6 +1358,7 @@ function App() {
               {role >= 2 ? (
                 <Select
                   options={staff}
+                  searchable
                   name="Исполнитель"
                   label="Не назначен"
                   value={staff[t.a]}
@@ -1454,15 +1455,13 @@ function App() {
               onChange={(e) => write(e.target.value)}
             />
             <div className="row">
-              <Select
+              <ActionMenu
                 label="Шаблоны"
-                value=""
                 options={templates}
                 on={(v) => write(text + v)}
               />
-              <Select
+              <ActionMenu
                 label="Добавить ссылку"
-                value=""
                 options={[...rs, ...tx].map((x) => x.id)}
                 on={(v) => write(text + " " + v + " ")}
               />
@@ -1627,15 +1626,14 @@ function App() {
         ) : (
           <>
             <div className="row history-filters">
-              <NativeSelect
-                aria-label="Период"
+              <Select
+                name="Период"
+                label="Всё время"
                 value={period}
-                onChange={(e) => Period(e.target.value)}
-              >
-                <NativeSelectOption value="">Всё время</NativeSelectOption>
-                <NativeSelectOption value="1">За сутки</NativeSelectOption>
-                <NativeSelectOption value="7">За неделю</NativeSelectOption>
-              </NativeSelect>
+                on={Period}
+                options={["1", "7"]}
+                labels={{ "1": "За сутки", "7": "За неделю" }}
+              />
               <Select
                 label={n === 7 ? "Действие" : "Статус"}
                 value={status}
@@ -1775,23 +1773,28 @@ function App() {
         <h3>Журнал колбэков</h3>
         {(stuck ? ["bet"] : ["bet", rollback ? "rollback" : "win"]).map(
           (x, i) => (
-            <details key={x}>
-              <summary>
-                {x} · {r.time} · HTTP{" "}
-                <span className={i && missing ? "danger" : "good"}>
-                  {i && missing ? "504 Timeout" : "200"}
-                </span>{" "}
-                · Повторов{" "}
-                {i && missing ? 3 : r.anomaly.startsWith("Дубль") ? 1 : 0}
-              </summary>
-              <pre>
-                {JSON.stringify(
-                  { type: x, round: r.id, amount: i ? r.win : r.bet },
-                  null,
-                  2,
-                )}
-              </pre>
-            </details>
+            <Collapsible key={x}>
+              <CollapsibleTrigger>
+                <I.ChevronRight />
+                <span>
+                  {x} · {r.time} · HTTP{" "}
+                  <span className={i && missing ? "danger" : "good"}>
+                    {i && missing ? "504 Timeout" : "200"}
+                  </span>{" "}
+                  · Повторов{" "}
+                  {i && missing ? 3 : r.anomaly.startsWith("Дубль") ? 1 : 0}
+                </span>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <pre>
+                  {JSON.stringify(
+                    { type: x, round: r.id, amount: i ? r.win : r.bet },
+                    null,
+                    2,
+                  )}
+                </pre>
+              </CollapsibleContent>
+            </Collapsible>
           ),
         )}
       </>
@@ -2049,6 +2052,7 @@ function App() {
               <label>
                 Раунд
                 <Select
+                  searchable
                   name="Раунд"
                   label="Без привязки к раунду"
                   options={rounds.filter((r) => r.p === p).map((r) => r.id)}
@@ -2327,6 +2331,7 @@ function App() {
               onClick={() =>
                 ask({
                   text: "Сбросить демо и удалить изменения?",
+                  divider: false,
                   go: () => location.reload(),
                 })
               }
@@ -2347,30 +2352,25 @@ function App() {
             </Button>
           </div>
           <Separator orientation="vertical" className="profile-rule" />
-          <div className="person user">
+          <ActionMenu
+            label="Роль"
+            options={roles}
+            value={roles[role]}
+            on={(v) => {
+              const i = roles.indexOf(v);
+              retry.current = null;
+              T("");
+              roleTo(i);
+              clear();
+              if (page === 3 && i < 2) home();
+            }}
+          >
             <Avatar name={staff[role]} />
             <div>
               {staff[role]}
               <small>{roles[role]}</small>
             </div>
-            <I.ChevronDown />
-            <select
-              aria-label="Роль"
-              value={roles[role]}
-              onChange={(e) => {
-                const i = roles.indexOf(e.target.value);
-                retry.current = null;
-                T("");
-                roleTo(i);
-                clear();
-                if (page === 3 && i < 2) home();
-              }}
-            >
-              {roles.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </div>
+          </ActionMenu>
         </header>
         {showTools && (
           <div
@@ -2406,10 +2406,10 @@ function App() {
               )}
             </div>
             <label className="row failure">
-              <input
-                type="checkbox"
+              <Switch
+                aria-label="Ошибка следующего действия"
                 checked={fail}
-                onChange={() => Fail(!fail)}
+                onCheckedChange={Fail}
               />{" "}
               Ошибка следующего действия
             </label>
@@ -2434,7 +2434,8 @@ function App() {
                   if (
                     e.key === "Enter" &&
                     query.trim() &&
-                    !e.nativeEvent.isComposing
+                    !e.nativeEvent.isComposing &&
+                    e.nativeEvent.keyCode !== 229
                   ) {
                     e.preventDefault();
                     e.stopPropagation();
@@ -2492,7 +2493,12 @@ function App() {
         </Modal>
       )}
       {confirm && (
-        <Modal small title="Подтверждение" close={() => ask(null)}>
+        <Modal
+          small
+          divider={confirm.divider}
+          title="Подтверждение"
+          close={() => ask(null)}
+        >
           <p>{confirm.text}</p>
           <div className="row">
             <Button
@@ -2527,4 +2533,8 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <TooltipProvider delay={480}>
+    <App />
+  </TooltipProvider>,
+);

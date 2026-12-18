@@ -1,3 +1,4 @@
+import { choose } from "./dropdown.test-utils.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome" });
@@ -11,7 +12,7 @@ try {
   await p.goto("http://127.0.0.1:4173");
   const sel = (x) => p.locator(x),
     click = async (x) => p.getByText(x, { exact: true }).last().click(),
-    role = (x) => sel('[aria-label="Роль"]').selectOption({ index: x }),
+    role = (x) => choose(sel('header .user'), x),
     esc = () => p.keyboard.press("Escape"),
     wait = () => p.waitForTimeout(500);
   await sel("tbody").waitFor();
@@ -54,10 +55,10 @@ try {
   await click("Очередь тикетов");
   await click("#4821");
   assert.match(await sel("aside").innerText(), /982,10/);
-  await sel("article select").nth(2).selectOption({ index: 3 });
+  await choose(sel('[aria-label="Шаблоны"]'), 2);
   await click("Отправить");
   await wait();
-  await sel("article select").first().selectOption("Решён");
+  await choose(sel("article .drop-trigger").first(), "Решён");
   await wait();
   await click("Очередь");
   await click("#4819");
@@ -78,19 +79,19 @@ try {
   await esc();
   await role(0);
   await click("Выдать бонус");
-  await sel(".form input").first().fill("25");
-  await sel(".form select").last().selectOption("Лояльность");
+  await sel(".form input[inputmode]").first().fill("25");
+  await choose(sel(".form .drop-trigger").last(), "Лояльность");
   assert.ok(
     await p.getByText("Отправить на апрув", { exact: true }).isEnabled(),
   );
   await esc();
   await role(1);
   await sel('button[aria-label="Параметры демо"]').click();
-  await sel(".demo-tools input").check();
+  await sel(".demo-tools [role=switch]").click();
   await sel('button[aria-label="Параметры демо"]').click();
   await click("Выдать бонус");
-  await sel(".form input").first().fill("25");
-  await sel(".form select").last().selectOption("Лояльность");
+  await sel(".form input[inputmode]").first().fill("25");
+  await choose(sel(".form .drop-trigger").last(), "Лояльность");
   await click("Применить");
   await click("Подтвердить");
   await click("Повторить");

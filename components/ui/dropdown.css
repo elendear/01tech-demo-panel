@@ -1,0 +1,137 @@
+.app .drop-trigger {
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 100px;
+  font-weight: 430;
+}
+.app .drop-trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app .form .drop-trigger {
+  width: 100%;
+  max-width: none;
+}
+.app header :is(.drop-trigger, .user) {
+  border: none;
+  padding-inline: 5px;
+  height: 42px;
+  font-weight: 550;
+  text-align: left;
+}
+.app .drop-trigger svg,
+.app .user > svg {
+  color: var(--subtle);
+  width: 15px;
+  height: 15px;
+}
+.app :is(.user, .drop-trigger)[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+  color: var(--link);
+}
+.app .drop-trigger[aria-expanded="true"] {
+  border-color: var(--link);
+}
+.drop-position {
+  z-index: 20;
+  outline: none;
+}
+.drop-popup {
+  display: flex;
+  flex-direction: column;
+  min-width: max(160px, var(--anchor-width));
+  max-width: min(360px, var(--available-width));
+  max-height: min(320px, var(--available-height));
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow:
+    0 5px 18px #0002,
+    0 1px 3px #0001;
+  transform-origin: var(--transform-origin);
+  font-size: 13px;
+  font-weight: 430;
+  outline: none;
+}
+.dark .drop-popup {
+  box-shadow: 0 6px 24px #0007;
+}
+.drop-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  scroll-padding: 4px;
+}
+.drop-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.4;
+  min-height: 34px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+}
+.drop-item[data-highlighted] {
+  background: var(--tint);
+}
+.drop-item:is([aria-selected="true"], [aria-checked="true"]) {
+  color: var(--link);
+  font-weight: 580;
+}
+.drop-item svg.lucide {
+  display: block;
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.2;
+}
+.drop-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 8px;
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--subtle);
+}
+.app .drop-search input {
+  width: 160px;
+  flex: 1;
+  padding: 0;
+  color: var(--ink);
+  border: 0;
+  outline: none;
+}
+.drop-search:focus-within {
+  border-color: var(--link);
+}
+.drop-empty:not(:empty) {
+  padding: 16px 12px 8px;
+  color: var(--subtle);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drop-popup {
+    transition:
+      opacity var(--quick),
+      scale var(--quick);
+  }
+  .drop-popup:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    scale: 0.98;
+  }
+  .drop-trigger > svg,
+  .user > svg {
+    transition: transform 150ms var(--settle);
+  }
+}
+@media (forced-colors: active) {
+  .drop-item[data-highlighted] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

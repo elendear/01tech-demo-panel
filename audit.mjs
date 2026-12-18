@@ -1,3 +1,5 @@
+import { choose } from "./dropdown.test-utils.mjs";
+import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -30,7 +32,37 @@ try {
         );
       };
     await el("tbody").waitFor();
-    if (theme === "dark") await click(".theme");
+
+    await p.emulateMedia({ colorScheme: theme });
+    await el(theme === "dark" ? ".app.dark" : ".app:not(.dark)").waitFor();
+    const colors = await p.evaluate(() =>
+      Object.fromEntries(
+        [".app", "header", ".box", "table", "th", "nav"].map((selector) => [
+          selector,
+          getComputedStyle(document.querySelector(selector)).backgroundColor,
+        ]),
+      ),
+    );
+    for (const selector of ["header", ".box", "table", "th"])
+      assert.equal(colors[selector], colors[".app"]);
+    assert.notEqual(colors.nav, colors[".app"]);
+    console.log(theme, colors[".app"], "nav", colors.nav);
+    await click(".theme");
+    await p.emulateMedia({ colorScheme: theme === "dark" ? "light" : "dark" });
+    await p.emulateMedia({ colorScheme: theme });
+    assert.equal(await el(".app.dark").count(), theme === "dark" ? 0 : 1);
+    await click(".theme");
+    await p.emulateMedia({ forcedColors: "active" });
+    await click("tbody [role=checkbox]");
+    assert.equal(
+      await el("tr[data-selected=true]").evaluate(
+        (x) => getComputedStyle(x).outlineStyle,
+      ),
+      "solid",
+    );
+    await click("tbody [role=checkbox]");
+    await p.emulateMedia({ forcedColors: "none" });
+
     async function check(name) {
       await p.mouse.move(1, 1);
       await p.waitForTimeout(170);
@@ -89,6 +121,17 @@ try {
         }
     }
     await check("queue");
+    async function checkDropdown(selector, name) {
+      const trigger = el(selector).first();
+      await trigger.click();
+      await el(".drop-popup:visible").waitFor();
+      await check(name);
+      await p.keyboard.press("Escape");
+      await el(".drop-popup:visible").waitFor({ state: "hidden" });
+      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+    }
+    await checkDropdown("header .user", "roles-menu");
+    await checkDropdown(".tools .drop-trigger", "status-select");
     for (let i = 1; i < 5; i++) {
       await click('[aria-label="Параметры демо"]');
       await el(".swatch").nth(i).click();
@@ -98,12 +141,12 @@ try {
     await click('[aria-label="Параметры демо"]');
     await click(".swatch");
     await click('[aria-label="Параметры демо"]');
-    const brands = el("header select").first();
-    await brands.selectOption("NordBet");
+    const brands = el("header .drop-trigger").first();
+    await choose(brands, "NordBet");
     await check("nordbet");
-    await brands.selectOption("LuckyFjord");
+    await choose(brands, "LuckyFjord");
     await check("luckyfjord");
-    await brands.selectOption("");
+    await choose(brands, "Все бренды");
     await p.keyboard.press("j");
     await p.keyboard.press("j");
     await p.keyboard.press("Enter");
@@ -120,13 +163,21 @@ try {
     await el(".workspace").waitFor();
     await by("Очередь");
     await click(".tools .primary");
-    await click("tbody input");
+    await click("tbody [role=checkbox]");
     await check("bulk");
-    await el("tbody input").first().uncheck();
+    await el("tbody [role=checkbox]").first().uncheck();
     await p.keyboard.press("Control+k");
     if (!(await el("dialog input:focus").count()))
       throw Error("Keyboard search");
     await el("dialog input").fill("P-100482");
+    for (const event of [{ isComposing: true }, { keyCode: 229 }]) {
+      await el("dialog input").dispatchEvent("keydown", {
+        key: "Enter",
+        code: "Enter",
+        ...event,
+      });
+      assert.equal(await el("dialog input:focus").count(), 1);
+    }
     await p.keyboard.press("Enter");
     await el('dialog[aria-label="Игрок"]').waitFor();
     await esc();
@@ -154,18 +205,23 @@ try {
     await esc();
     await by("Игровая история");
     await check("history");
-    await el("dialog select").first().selectOption("1");
+    await choose(el("dialog .drop-trigger").first(), "За сутки");
     await by("R-884261");
     await check("round");
     await esc();
-    if ((await el("dialog select").first().inputValue()) !== "1")
+    if (
+      (await el("dialog .drop-trigger").first().getAttribute("data-value")) !==
+      "1"
+    )
       throw Error("Period reset");
     await esc();
     await by("Корректировка");
     await check("form");
-    await el(".form input").fill("-1");
+    await checkDropdown('[aria-label="Раунд"]', "round-combobox");
+    assert.equal(await el("dialog[open]").count(), 1);
+    await el(".form input[inputmode]").fill("-1");
     await check("invalid");
-    await el(".form input").fill("1250");
+    await el(".form input[inputmode]").fill("1250");
     await check("threshold");
     await esc();
     await by("Выдать бонус");
@@ -199,7 +255,7 @@ try {
     await check("narrow-search");
     await esc();
     await p.setViewportSize({ width: 1280, height: 768 });
-    await el('[aria-label="Роль"]').selectOption({ index: 2 });
+    await choose(el("header .user"), 2);
     for (const [i, page] of [
       [2, "players"],
       [3, "rounds"],

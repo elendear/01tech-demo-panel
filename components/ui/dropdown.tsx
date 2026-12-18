@@ -1,0 +1,187 @@
+import { useCallback, useState, type ReactNode } from "react";
+import { Select as S } from "@base-ui/react/select";
+import { Combobox as C } from "@base-ui/react/combobox";
+import { Menu } from "@base-ui/react/menu";
+import { Check, ChevronDown, Search } from "lucide-react";
+import "./dropdown.css";
+
+// Keep the popup inside the current native dialog and the themed app.
+function usePortal() {
+  const [container, setContainer] = useState<HTMLElement | null>(null);
+  const ref = useCallback((node: HTMLElement | null) => {
+    if (node) setContainer(node.closest<HTMLElement>("dialog, .app"));
+  }, []);
+  return { ref, container };
+}
+
+type Props = {
+  options: string[];
+  value?: string;
+  on: (value: string) => void;
+  label?: string;
+  name?: string;
+  disabled?: boolean;
+  searchable?: boolean;
+  labels?: Record<string, string>;
+};
+
+const placement = {
+  sideOffset: 5,
+  align: "start",
+  className: "drop-position",
+} as const;
+
+export function Select({
+  options,
+  value = "",
+  on,
+  label = "",
+  name,
+  disabled,
+  searchable,
+  labels = {},
+}: Props) {
+  const { ref, container } = usePortal();
+  const items = label ? ["", ...options] : options;
+  const display = (x: string) => (x ? (labels[x] ?? x) : label);
+  const trigger = {
+    ref,
+    disabled,
+    className: "drop-trigger",
+    "aria-label":
+      searchable && value
+        ? (name || label) + " · " + display(value)
+        : name || label || value,
+    "data-value": value,
+
+  };
+  const content = (
+    <>
+      <span>{display(value)}</span>
+      <ChevronDown />
+    </>
+  );
+  const change = (next: string | null) => {
+    if (next !== null) on(next);
+  };
+  if (searchable)
+    return (
+      <C.Root
+        items={items}
+        value={value}
+        onValueChange={change}
+        itemToStringLabel={display}
+        autoHighlight
+      >
+        <C.Trigger {...trigger}>{content}</C.Trigger>
+        <C.Portal container={container}>
+          <C.Positioner {...placement}>
+            <C.Popup aria-label={name || label} className="drop-popup">
+              <div className="drop-search">
+                <Search />
+                <C.Input
+                  placeholder="Поиск…"
+                  aria-label={`Поиск · ${name || label}`}
+                />
+              </div>
+              <C.Empty className="drop-empty">Ничего не найдено</C.Empty>
+              <C.List className="drop-list">
+                {(x: string) => (
+                  <C.Item key={x} value={x} className="drop-item">
+                    {display(x)}
+                    <C.ItemIndicator>
+                      <Check />
+                    </C.ItemIndicator>
+                  </C.Item>
+                )}
+              </C.List>
+            </C.Popup>
+          </C.Positioner>
+        </C.Portal>
+      </C.Root>
+    );
+  return (
+    <S.Root value={value} onValueChange={change}>
+      <S.Trigger {...trigger}>{content}</S.Trigger>
+      <S.Portal container={container}>
+        <S.Positioner
+          {...placement}
+          role="region"
+          aria-label={name || label}
+          alignItemWithTrigger={false}
+        >
+          <S.Popup className="drop-popup">
+            <S.List className="drop-list">
+              {items.map((x) => (
+                <S.Item
+                  key={x}
+                  value={x}
+                  label={display(x)}
+                  className="drop-item"
+                >
+                  <S.ItemText>{display(x)}</S.ItemText>
+                  <S.ItemIndicator>
+                    <Check />
+                  </S.ItemIndicator>
+                </S.Item>
+              ))}
+            </S.List>
+          </S.Popup>
+        </S.Positioner>
+      </S.Portal>
+    </S.Root>
+  );
+}
+
+export function ActionMenu({
+  options,
+  label,
+  on,
+  value,
+  children,
+}: Props & { children?: ReactNode }) {
+  const { ref, container } = usePortal();
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        ref={ref}
+        aria-label={children ? undefined : label}
+
+        disabled={!options.length}
+        className={children ? "person user" : "drop-trigger"}
+      >
+        {children || label}
+        <ChevronDown />
+      </Menu.Trigger>
+      <Menu.Portal container={container}>
+        <Menu.Positioner
+          {...placement}
+          role="region"
+          aria-label={label}
+          align={children ? "end" : "start"}
+        >
+          <Menu.Popup className="drop-popup drop-list">
+            {value !== undefined ? (
+              <Menu.RadioGroup value={value} onValueChange={on}>
+                {options.map((x) => (
+                  <Menu.RadioItem closeOnClick key={x} value={x} className="drop-item">
+                    {x}
+                    <Menu.RadioItemIndicator>
+                      <Check />
+                    </Menu.RadioItemIndicator>
+                  </Menu.RadioItem>
+                ))}
+              </Menu.RadioGroup>
+            ) : (
+              options.map((x) => (
+                <Menu.Item key={x} className="drop-item" onClick={() => on(x)}>
+                  {x}
+                </Menu.Item>
+              ))
+            )}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}

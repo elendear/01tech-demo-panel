@@ -5,7 +5,6 @@
   overflow: clip;
 }
 button,
-select,
 input,
 textarea,
 .search,
@@ -162,10 +161,10 @@ aside {
   .toast[data-timed="true"] {
     animation: toast-out 150ms ease-out 3150ms forwards;
   }
-  .tools [aria-expanded] svg:last-child {
+  .tools .primary[aria-expanded] svg:last-child {
     transition: rotate 250ms var(--settle);
   }
-  .tools [aria-expanded="true"] svg:last-child {
+  .tools .primary[aria-expanded="true"] svg:last-child {
     rotate: 180deg;
   }
   .spinning {

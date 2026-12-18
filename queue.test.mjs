@@ -1,3 +1,4 @@
+import { choose } from "./dropdown.test-utils.mjs";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import assert from "node:assert/strict";
@@ -11,13 +12,15 @@ try {
   await p.goto("http://127.0.0.1:4197");
   const el = (s) => p.locator(s),
     click = async (s) => el(s).first().click(),
-    boxes = el("tbody input"),
+    boxes = el("tbody [role=checkbox]"),
     mark = (index, range = false) =>
       boxes.nth(index).click({ modifiers: range ? ["Shift"] : [] });
   const check = async (expected) =>
     assert.deepEqual(
       await boxes.evaluateAll((xs) =>
-        xs.flatMap((x, i) => (x.checked ? [i] : [])),
+        xs.flatMap((x, i) =>
+          x.getAttribute("aria-checked") === "true" ? [i] : [],
+        ),
       ),
       expected,
     );
@@ -30,21 +33,21 @@ try {
   await check([5]);
   await mark(1, true);
   await check([1, 2, 3, 4, 5]);
-  await click("thead input");
-  await click("thead input");
+  await click("thead [role=checkbox]");
+  await click("thead [role=checkbox]");
   await check([]);
   await p.getByRole("button", { name: "Номер", exact: true }).click();
   await mark(6);
   await mark(3, true);
   await check([3, 4, 5, 6]);
   await click(".tools .primary");
-  await el('[aria-label="SLA"]').selectOption("Просрочено");
+  await choose(el('button[aria-label="SLA"]'), "Просрочено");
   await check([]);
   assert.equal(await boxes.count(), 2);
   await mark(0);
   await boxes.nth(1).press("Shift+Space");
   await check([0, 1]);
-  await el('[aria-label="SLA"]').selectOption("Без SLA");
+  await choose(el('button[aria-label="SLA"]'), "Без SLA");
   assert.equal(await boxes.count(), 3);
   await click("nav button:nth-of-type(2)");
   assert.equal(await el("tbody tr").count(), 20);
@@ -53,11 +56,11 @@ try {
   await el("dialog").waitFor();
   await p.keyboard.press("Escape");
   await el("dialog").waitFor({ state: "detached" });
-  const brands = el("header select").first(),
+  const brands = el("header .drop-trigger").first(),
     logos = new Set(),
     colors = new Set();
   for (const x of ["", "NordBet", "LuckyFjord"]) {
-    await brands.selectOption(x);
+    await choose(brands, x || "Все бренды");
     logos.add(await el(".logo path").getAttribute("d"));
     colors.add(
       await el(".app").evaluate((x) =>
