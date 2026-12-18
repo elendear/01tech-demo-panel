@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { ArrowRight, Eye, EyeOff, Headset } from "lucide-react";
+import { Eye, EyeOff, Headset } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ThemeButton } from "./motion";
@@ -118,7 +118,7 @@ export function Login({
             </div>
           )}
           <Button type="submit" className="primary">
-            Войти <ArrowRight />
+            Войти
           </Button>
         </form>
       </main>
