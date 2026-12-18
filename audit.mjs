@@ -1,3 +1,4 @@
+import { login } from "./login.test-utils.mjs";
 import { choose } from "./dropdown.test-utils.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -19,6 +20,7 @@ try {
     });
     p.setDefaultTimeout(4500);
     await p.goto("http://127.0.0.1:4198");
+    await login(p);
     await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     const el = (s) => p.locator(s),
       click = (s) => el(s).first().click(),

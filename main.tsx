@@ -381,17 +381,41 @@ const updates = [
     body: "Отметьте первый тикет, затем с зажатым Shift нажмите на флажок последнего. Чтобы снять выделение диапазона, повторите действие.",
   },
 ];
+import { Login, useDemoSession } from "./login";
 function App() {
+  const { signedIn, change } = useDemoSession();
+  const [manualTheme, theme] = state<boolean | null>(null),
+    [systemDark, setSystemDark] = state(
+      () => matchMedia("(prefers-color-scheme: dark)").matches,
+    ),
+    dark = manualTheme ?? systemDark,
+    toggle = () => theme(!dark);
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => setSystemDark(media.matches);
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  return signedIn ? (
+    <Desk dark={dark} toggle={toggle} logout={() => change(false)} />
+  ) : (
+    <Login dark={dark} toggle={toggle} enter={() => change(true)} />
+  );
+}
+function Desk({
+  dark,
+  toggle,
+  logout,
+}: {
+  dark: boolean;
+  toggle: () => void;
+  logout: () => void;
+}) {
   const [db, set] = state(seed),
     [page, pg] = state(0),
     [ticket, focus] = state<Ticket | null>(null),
     [role, roleTo] = state(1),
     [brand, brandTo] = state(""),
-    [manualTheme, theme] = state<boolean | null>(null),
-    [systemDark, setSystemDark] = state(
-      () => matchMedia("(prefers-color-scheme: dark)").matches,
-    ),
-    dark = manualTheme ?? systemDark,
     [palette, setPalette] = state<Record<string, string>>({
       "": "#ff681c",
       NordBet: "#64a6ff",
@@ -425,12 +449,7 @@ function App() {
     [status, Status] = state(""),
     [updated, setUpdated] = state(() => date().slice(-5)),
     [loading, L] = state(true);
-  useEffect(() => {
-    const media = matchMedia("(prefers-color-scheme: dark)");
-    const sync = () => setSystemDark(media.matches);
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
+
   const retry = useRef<null | (() => void)>(null);
   useEffect(() => {
     const timer = setInterval(() => tick((v) => v + 1), 1000);
@@ -2304,7 +2323,7 @@ function App() {
               Ctrl K
             </Kbd>
           </Button>
-          <ThemeButton dark={dark} toggle={() => theme(!dark)} />
+          <ThemeButton dark={dark} toggle={toggle} />
           <Button
             variant="ghost"
             className="flat"
@@ -2354,6 +2373,7 @@ function App() {
           <Separator orientation="vertical" className="profile-rule" />
           <ActionMenu
             label="Роль"
+            onLogout={logout}
             options={roles}
             value={roles[role]}
             on={(v) => {

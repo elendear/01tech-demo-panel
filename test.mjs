@@ -1,3 +1,4 @@
+import { login } from "./login.test-utils.mjs";
 import { choose } from "./dropdown.test-utils.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
@@ -10,9 +11,10 @@ try {
   p.setDefaultTimeout(6000);
   p.on("pageerror", console.error);
   await p.goto("http://127.0.0.1:4173");
+  await login(p);
   const sel = (x) => p.locator(x),
     click = async (x) => p.getByText(x, { exact: true }).last().click(),
-    role = (x) => choose(sel('header .user'), x),
+    role = (x) => choose(sel("header .user"), x),
     esc = () => p.keyboard.press("Escape"),
     wait = () => p.waitForTimeout(500);
   await sel("tbody").waitFor();

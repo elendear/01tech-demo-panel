@@ -1,3 +1,4 @@
+import { login } from "./login.test-utils.mjs";
 import { choose } from "./dropdown.test-utils.mjs";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
@@ -10,6 +11,7 @@ try {
   const p = await browser.newPage({ viewport: { width: 1703, height: 1261 } });
   p.setDefaultTimeout(4000);
   await p.goto("http://127.0.0.1:4197");
+  await login(p);
   const el = (s) => p.locator(s),
     click = async (s) => el(s).first().click(),
     boxes = el("tbody [role=checkbox]"),

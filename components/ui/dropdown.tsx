@@ -2,7 +2,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Select as S } from "@base-ui/react/select";
 import { Combobox as C } from "@base-ui/react/combobox";
 import { Menu } from "@base-ui/react/menu";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search, LogOut } from "lucide-react";
 import "./dropdown.css";
 
 // Keep the popup inside the current native dialog and the themed app.
@@ -53,7 +53,6 @@ export function Select({
         ? (name || label) + " · " + display(value)
         : name || label || value,
     "data-value": value,
-
   };
   const content = (
     <>
@@ -139,7 +138,8 @@ export function ActionMenu({
   on,
   value,
   children,
-}: Props & { children?: ReactNode }) {
+  onLogout,
+}: Props & { children?: ReactNode; onLogout?: () => void }) {
   const { ref, container } = usePortal();
   return (
     <Menu.Root>
@@ -164,7 +164,12 @@ export function ActionMenu({
             {value !== undefined ? (
               <Menu.RadioGroup value={value} onValueChange={on}>
                 {options.map((x) => (
-                  <Menu.RadioItem closeOnClick key={x} value={x} className="drop-item">
+                  <Menu.RadioItem
+                    closeOnClick
+                    key={x}
+                    value={x}
+                    className="drop-item"
+                  >
                     {x}
                     <Menu.RadioItemIndicator>
                       <Check />
@@ -178,6 +183,14 @@ export function ActionMenu({
                   {x}
                 </Menu.Item>
               ))
+            )}
+            {onLogout && (
+              <>
+                <Menu.Separator className="my-1 border-t border-border" />
+                <Menu.Item className="drop-item" onClick={onLogout}>
+                  Выйти <LogOut />
+                </Menu.Item>
+              </>
             )}
           </Menu.Popup>
         </Menu.Positioner>

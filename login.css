@@ -1,0 +1,100 @@
+.app.login {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  min-height: 100dvh;
+  height: auto;
+  font-size: 14px;
+}
+.login-top {
+  display: flex;
+  align-items: center;
+  padding: 18px clamp(16px, 3vw, 48px);
+  font-size: 18px;
+  font-weight: 720;
+  letter-spacing: -0.6px;
+}
+.app.login .login-main {
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  overflow: visible;
+}
+.login-main form {
+  width: min(410px, 100%);
+  background: white;
+  border: 1px solid var(--line);
+  padding: clamp(22px, 4vw, 36px);
+  border-radius: 16px;
+  box-shadow: 0 6px 24px #00000006;
+}
+.dark .login-main form {
+  background: #202126;
+}
+.login-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--link);
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+}
+.login-mark svg.lucide {
+  width: 24px;
+  height: 24px;
+}
+.app.login h1 {
+  font-size: clamp(21px, 4vw, 25px);
+  letter-spacing: -0.8px;
+  line-height: 1.2;
+  margin: 0;
+}
+.login-main p {
+  color: var(--subtle);
+  margin: 7px 0 28px;
+}
+.login-main label {
+  display: block;
+  font-weight: 560;
+  font-size: 13px;
+  margin: 20px 0 8px;
+}
+.login-main input,
+.login-main .primary {
+  height: 42px;
+  width: 100%;
+  font-size: 14px;
+}
+.login-password {
+  position: relative;
+}
+.login-password input {
+  padding-right: 44px;
+}
+.login-password .flat {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  height: 34px;
+  width: 34px;
+  color: var(--subtle);
+}
+.login-main .primary {
+  margin-top: 24px;
+}
+#login-error {
+  margin-top: 12px;
+  color: var(--red);
+  font-size: 13px;
+}
+.app.login footer {
+  display: block;
+  text-align: center;
+  padding: 20px 16px;
+  color: var(--subtle);
+  font-size: 12px;
+  border: 0;
+  height: auto;
+}

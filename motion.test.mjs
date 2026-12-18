@@ -1,3 +1,4 @@
+import { login } from "./login.test-utils.mjs";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import assert from "node:assert/strict";
@@ -26,6 +27,7 @@ try {
             .map((a) => a.transitionProperty || a.animationName),
         );
     await p.goto("http://127.0.0.1:4191");
+    await login(p);
     await p.locator("tbody").waitFor();
     const check = async (s, prop) => {
       const active = await motion(s);
