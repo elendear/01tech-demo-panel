@@ -888,11 +888,23 @@ dialog:focus-visible {
   padding-bottom: 0;
   margin-bottom: 24px;
 }
-.small .bar h2 {
-  line-height: 34px;
+.small .bar:has(+ .confirm-body) {
+  position: relative;
+  padding-inline-end: 42px;
+}
+.small .bar:has(+ .confirm-body) h2 {
+  line-height: 1.25;
+  text-box: trim-both cap alphabetic;
+}
+.small .bar:has(+ .confirm-body) > button.end {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 50%;
+  translate: 0 -50%;
 }
 .wrap .confirm-body {
   margin: 0;
+  text-box: trim-start cap alphabetic;
 }
 .confirm-actions {
   margin-top: 40px;

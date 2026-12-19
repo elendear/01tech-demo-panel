@@ -402,6 +402,19 @@ function Modal({
     </dialog>
   );
 }
+function ActionDialog({ title, message, close, children }: {
+  title: string;
+  message: ReactNode;
+  close: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Modal small title={title} close={close}>
+      <p className="confirm-body">{message}</p>
+      <div className="row confirm-actions">{children}</div>
+    </Modal>
+  );
+}
 const slaRanges = [
   "Просрочено",
   "До 5 мин",
@@ -2970,9 +2983,11 @@ function Desk({
         </Modal>
       )}
       {confirm && (
-        <Modal small title="Подтверждение" close={() => ask(null)}>
-          <p className="confirm-body">{referenceText(confirm.text)}</p>
-          <div className="row confirm-actions">
+        <ActionDialog
+          title="Подтверждение"
+          message={referenceText(confirm.text)}
+          close={() => ask(null)}
+        >
             <Button
               variant="outline"
               onClick={(e) =>
@@ -2993,8 +3008,7 @@ function Desk({
             >
               Подтвердить
             </Button>
-          </div>
-        </Modal>
+        </ActionDialog>
       )}
       {busy && (
         <Modal small title="Выполняем действие…" close={() => {}}>
@@ -3002,12 +3016,15 @@ function Desk({
         </Modal>
       )}
       {shift.paused && (
-        <Modal small title="Смена на паузе" close={() => checkpoint(false)}>
-          <p>Рабочее время остановлено. Сроки SLA продолжают идти.</p>
-          <Button className="primary full" onClick={() => checkpoint(false)}>
+        <ActionDialog
+          title="Смена на паузе"
+          message="Рабочее время остановлено. Сроки SLA продолжают идти."
+          close={() => checkpoint(false)}
+        >
+          <Button className="primary" onClick={() => checkpoint(false)}>
             <I.Play />Продолжить работу
           </Button>
-        </Modal>
+        </ActionDialog>
       )}
       {!stack.length && notice}
     </div>
