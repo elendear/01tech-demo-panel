@@ -131,7 +131,8 @@ async function verify(colorScheme) {
   await click("Раунды и ставки");
   await click("R-884261");
   await click("Создать корректировку");
-  assert.ok(await text("Отправить на апрув").isDisabled());
+  await click("Отправить на апрув");
+  await el('.form [aria-label="Тикет"][aria-invalid=true]:focus').waitFor();
   await choose(el('.form [aria-label="Тикет"]'), "#4811 · Двойное списание");
   assert.ok(await text("Отправить на апрув").isEnabled());
   console.log(colorScheme, "ticket selection, SLA, keyboard OK");
@@ -143,7 +144,9 @@ async function verify(colorScheme) {
   assert.match(original, /504 Timeout.*3/);
   await click("Создать корректировку");
   await value.fill("640,01");
-  assert.ok(await text("Отправить на апрув").isDisabled());
+  await click("Отправить на апрув");
+  assert.equal(await value.getAttribute("aria-invalid"), "true");
+  assert.match(await el(".form .field-error").innerText(), /640,00/);
   await value.fill("40,05");
   await submit("Применить");
   await round();
@@ -195,7 +198,8 @@ async function verify(colorScheme) {
     await el("dialog .alert").innerText(),
     /Недостаточно средств.*142,10/,
   );
-  assert.ok(await text("Отклонить").isDisabled());
+  await click("Отклонить");
+  await el("dialog textarea[aria-invalid=true]:focus").waitFor();
   await el("dialog textarea").fill("Недостаточно средств");
   await submit("Отклонить");
   await click("Очередь тикетов");
@@ -249,7 +253,8 @@ async function verify(colorScheme) {
   await role(3);
   await click("Апрувы");
   await click("301");
-  assert.ok(await text("Отклонить").isDisabled());
+  await click("Отклонить");
+  await el("dialog textarea[aria-invalid=true]:focus").waitFor();
   await el("dialog textarea").fill("Нет основания для выдачи");
   await submit("Отклонить");
   await role(1);

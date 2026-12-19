@@ -1,6 +1,7 @@
 import { useTranslate } from "@/language";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronRight, Copy, X } from "lucide-react";
+import { Check, X } from "lucide-react";
+import { Validation } from "@/components/ui/validation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { roles, type Data, type Request, type Ticket } from "./data";
@@ -270,7 +271,7 @@ export function GuideBar({
                   disabled={wrongRole}
                   onClick={() => update(completeTask(guide))}
                 >
-                  <Check /> {tr("Готово")}
+                  {tr("Готово")}
                 </Button>
               )
             )}
@@ -365,7 +366,6 @@ export function GuidePanel({
                 {tr(task.title)}
                 <small>{tr(roles[task.role])}</small>
               </span>
-              <ChevronRight />
             </Button>
           );
         })}
@@ -381,31 +381,44 @@ export function GuidePanel({
           "Если задание не получилось, расскажите, где остановились и чего ожидали.",
         )}
       </p>
-      <Textarea
-        aria-label={tr("Черновик отзыва")}
-        placeholder={tr("Ваши впечатления")}
-        value={guide.feedback}
-        onChange={(e) => {
-          setNotice("");
-          update({ ...guide, feedback: e.target.value });
+      <Validation
+        errors={{
+          feedback:
+            !guide.feedback.trim() && "Напишите отзыв перед копированием.",
         }}
-      />
-      <small>
-        {tr(
-          "Черновик хранится только в этом браузере до сброса демо. Отправьте отзыв тому, кто пригласил вас на тестирование.",
+      >
+        {({ field, message, validate }) => (
+          <>
+            <Textarea
+              {...field("feedback")}
+              aria-label={tr("Черновик отзыва")}
+              placeholder={tr("Ваши впечатления")}
+              value={guide.feedback}
+              onChange={(e) => {
+                setNotice("");
+                update({ ...guide, feedback: e.target.value });
+              }}
+            />
+            {message("feedback")}
+            <small>
+              {tr(
+                "Черновик хранится только в этом браузере до сброса демо. Отправьте отзыв тому, кто пригласил вас на тестирование.",
+              )}
+            </small>
+            <div className="guide-actions">
+              <small role="status">{tr(notice)}</small>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (validate()) void copy();
+                }}
+              >
+                {tr("Скопировать отзыв")}
+              </Button>
+            </div>
+          </>
         )}
-      </small>
-      <div className="guide-actions">
-        <small role="status">{tr(notice)}</small>
-        <Button
-          variant="outline"
-          disabled={!guide.feedback.trim()}
-          onClick={copy}
-        >
-          <Copy />
-          {tr("Скопировать отзыв")}
-        </Button>
-      </div>
+      </Validation>
     </div>
   );
 }

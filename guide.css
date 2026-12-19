@@ -138,7 +138,7 @@
 .guide-list button.flat {
   width: 100%;
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 18px;
+  grid-template-columns: 24px minmax(0, 1fr);
   gap: 12px;
   padding: 9px;
   text-align: start;
@@ -149,8 +149,7 @@
 .guide-list button[aria-current] {
   background: var(--tint);
 }
-.guide-list button > span:first-child,
-.guide-list button > svg {
+.guide-list button > span:first-child {
   color: var(--subtle);
   font-variant-numeric: tabular-nums;
 }

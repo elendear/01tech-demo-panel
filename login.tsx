@@ -39,8 +39,26 @@ export function Login({
 }) {
   const tr = useTranslate();
   const [shown, show] = useState(false);
-  const [error, setError] = useState(false);
+  const [errors, setErrors] = useState<{
+    email: string;
+    password: string;
+  } | null>(null);
+  function fieldError(input: HTMLInputElement) {
+    if (input.name === "email")
+      return !input.value.trim()
+        ? "Введите рабочую почту."
+        : input.validity.typeMismatch
+          ? "Проверьте адрес почты."
+          : "";
+    return input.value ? "" : "Введите пароль.";
+  }
   const reveal = shown ? "Скрыть пароль" : "Показать пароль";
+  function validate(form: HTMLFormElement) {
+    const email = form.elements.namedItem("email") as HTMLInputElement;
+    const password = form.elements.namedItem("password") as HTMLInputElement;
+    const next = { email: fieldError(email), password: fieldError(password) };
+    return { email, password, next };
+  }
   return (
     <div
       className={dark ? "app login dark" : "app login"}
@@ -66,17 +84,23 @@ export function Login({
       <main className="login-main">
         <form
           aria-labelledby="login-title"
-          onInput={() => setError(false)}
+          noValidate
+          onInput={(event) => {
+            if (errors) setErrors(validate(event.currentTarget).next);
+          }}
           onSubmit={(event) => {
             event.preventDefault();
-            const fields = new FormData(event.currentTarget);
-            if (
-              String(fields.get("email")).trim().toLowerCase() ===
-                "igor@example.com" &&
-              fields.get("password") === "Demo-4821"
-            )
-              enter();
-            else setError(true);
+            const { email, password, next } = validate(event.currentTarget);
+            if (!next.email && !next.password) {
+              if (
+                email.value.trim().toLowerCase() === "igor@example.com" &&
+                password.value === "Demo-4821"
+              )
+                return enter();
+              next.password = "Неверная почта или пароль. Попробуйте ещё раз.";
+            }
+            setErrors(next);
+            (next.email ? email : password).focus();
           }}
         >
           <div className="login-mark">
@@ -89,10 +113,17 @@ export function Login({
             id="login-email"
             type="email"
             name="email"
+            aria-invalid={!!errors?.email}
+            aria-describedby={errors?.email ? "email-error" : undefined}
             autoComplete="username"
             placeholder={tr("name@example.com")}
             required
           />
+          {errors?.email && (
+            <div role="alert" className="field-error" id="email-error">
+              {tr(errors.email)}
+            </div>
+          )}
           <label htmlFor="login-password">{tr("Пароль")}</label>
           <div className="login-password">
             <Input
@@ -102,8 +133,8 @@ export function Login({
               type={shown ? "text" : "password"}
               required
               placeholder={tr("Введите пароль")}
-              aria-invalid={error}
-              aria-describedby={error ? "login-error" : undefined}
+              aria-invalid={!!errors?.password}
+              aria-describedby={errors?.password ? "login-error" : undefined}
             />
             <Button
               type="button"
@@ -115,9 +146,9 @@ export function Login({
               {shown ? <EyeOff /> : <Eye />}
             </Button>
           </div>
-          {error && (
-            <div role="alert" id="login-error">
-              {tr("Неверная почта или пароль. Попробуйте ещё раз.")}
+          {errors?.password && (
+            <div role="alert" className="field-error" id="login-error">
+              {tr(errors.password)}
             </div>
           )}
           <Button type="submit" className="primary">

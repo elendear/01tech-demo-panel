@@ -40,6 +40,7 @@ function TooltipContent({
   return (
     <TooltipPrimitive.Portal container={container}>
       <TooltipPrimitive.Positioner
+        positionMethod={container instanceof HTMLDialogElement ? "fixed" : "absolute"}
         align={align}
         alignOffset={alignOffset}
         side={side}

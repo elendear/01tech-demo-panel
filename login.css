@@ -84,11 +84,6 @@
 .login-main .primary {
   margin-top: 24px;
 }
-#login-error {
-  margin-top: 12px;
-  color: var(--red);
-  font-size: 13px;
-}
 .app.login footer {
   display: block;
   text-align: center;

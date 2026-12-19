@@ -34,6 +34,8 @@ type Props = {
   searchable?: boolean;
   labels?: Record<string, string>;
   positiveOption?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 };
 
 export function Select({
@@ -46,6 +48,8 @@ export function Select({
   searchable,
   labels = {},
   positiveOption,
+  "aria-invalid": invalid,
+  "aria-describedby": description,
 }: Props) {
   const tr = useTranslate();
   const { ref, container, inDialog, placement } = usePortal();
@@ -58,6 +62,8 @@ export function Select({
     ref,
     disabled,
     className: "drop-trigger",
+    "aria-invalid": invalid,
+    "aria-describedby": description,
     "aria-label":
       searchable && value
         ? tr(name || label) + " · " + display(value)

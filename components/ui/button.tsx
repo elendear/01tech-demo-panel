@@ -48,7 +48,7 @@ function Button({
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
-    <Hint text={title}>
+    <Hint text={title || props["aria-label"]}>
       <ButtonPrimitive
         data-slot="button"
         focusableWhenDisabled={Boolean(title)}

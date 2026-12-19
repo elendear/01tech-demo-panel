@@ -1046,6 +1046,40 @@ dialog:focus-visible {
 }
 [aria-invalid="true"] {
   border-color: var(--red) !important;
+  outline-color: var(--red);
+  box-shadow: none;
+}
+.app [aria-invalid="true"]:focus-visible {
+  border-color: transparent !important;
+  outline: 2px solid var(--red);
+  outline-offset: -1px;
+}
+.field-error {
+  display: block;
+  color: var(--red);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+  margin-top: 6px;
+}
+.form label:has(.field-error) + small {
+  display: none;
+}
+article .field-error, .guide-panel .field-error {
+  margin: -4px 0 12px;
+}
+.decision textarea[aria-invalid="true"] {
+  margin-bottom: 0;
+}
+@media (min-width: 961px) {
+  .global .compact-icon {
+    display: none;
+  }
+}
+@media (min-width: 561px) {
+  .reset-tools .compact-icon {
+    display: none;
+  }
 }
 .decision {
   display: block;
@@ -1571,6 +1605,7 @@ th [role="checkbox"] {
 }
 .form > .row {
   gap: 20px;
+  align-items: flex-start;
 }
 .form > .row label {
   flex: 1;
@@ -1934,7 +1969,7 @@ header .global { min-width: 36px; flex-shrink: 1; }
 .app header .drop-trigger { min-width: 114px; }
 .app header .user { min-width: 136px; justify-content: space-between; }
 @media (min-width: 561px) {
-  header .reset-tools button:first-child { min-width: 146px; }
+  header .reset-tools button:first-child { min-width: 116px; }
 }
 @media (max-width: 420px) {
   nav .shift-header { flex-basis: 100%; }

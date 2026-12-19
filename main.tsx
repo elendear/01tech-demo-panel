@@ -32,6 +32,7 @@ import {
 import { Hint, TooltipProvider } from "@/components/ui/tooltip";
 import "./theme.css";
 import { Button } from "@/components/ui/button";
+import { Validation } from "@/components/ui/validation";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -81,7 +82,6 @@ const pages = [
     "VIP-портфель",
     "Аудит",
   ],
-  icons = [I.Inbox, I.Users, I.Dices, I.BadgeCheck, I.Crown, I.History],
   tabs = ["Все", "Мои", "Неназначенные", "Эскалации"],
   sections = [
     "Обзор",
@@ -1619,7 +1619,6 @@ function Desk({
             disabled={p.blocked}
             onClick={() => start(p)}
           >
-            <I.Wallet />
             {tr("Корректировка")}
           </Button>
           <Button
@@ -1629,7 +1628,6 @@ function Desk({
             disabled={p.blocked}
             onClick={() => start(p, undefined, true)}
           >
-            <I.Gift />
             {tr("Выдать бонус")}
           </Button>
         </div>
@@ -1717,7 +1715,6 @@ function Desk({
                 ? "Связанные тикеты"
                 : sections[n],
           )}
-          <I.ChevronRight className="end" />
         </Button>
         {body}
       </section>
@@ -1735,7 +1732,6 @@ function Desk({
                   focus(null);
                 }}
               >
-                <I.ArrowLeft />
                 {tr("Очередь")}
               </Button>
               <code>#{t.id}</code>
@@ -1871,52 +1867,71 @@ function Desk({
                 </Button>
               ))}
             </div>
-            <Textarea
-              aria-label={tr(note ? "Внутренняя заметка" : "Ответ игроку")}
-              className={note ? "note" : ""}
-              value={text}
-              placeholder={tr(
-                note
-                  ? "Видно только сотрудникам"
-                  : "Enter — отправить, Shift+Enter — новая строка",
-              )}
-              onChange={(e) => write(e.target.value)}
-              onKeyDown={(e) => {
-                if (
-                  note ||
-                  e.key !== "Enter" ||
-                  e.shiftKey ||
-                  e.ctrlKey ||
-                  e.altKey ||
-                  e.metaKey ||
-                  e.nativeEvent.isComposing ||
-                  e.nativeEvent.keyCode === 229
-                )
-                  return;
-                e.preventDefault();
-                if (!e.repeat) submitDraft();
+            <Validation
+              key={key}
+              errors={{
+                draft:
+                  !text.trim() &&
+                  (note ? "Введите текст заметки." : "Напишите ответ игроку."),
               }}
-            />
-            <div className="row">
-              <ActionMenu
-                label="Шаблоны"
-                options={templates}
-                on={(v) => write(text + tr(v))}
-              />
-              <ActionMenu
-                label="Добавить ссылку"
-                options={[...rs, ...tx].map((x) => x.id)}
-                on={(v) => write(text + " " + v + " ")}
-              />
-              <Button
-                variant="default"
-                className={note ? "primary positive end" : "primary end"}
-                disabled={!text.trim() || busy}
-                onClick={submitDraft}
-              >
-                {tr(note ? "Сохранить" : "Отправить")}
-              </Button>
-            </div>
+            >
+              {({ field, message, validate }) => (
+                <>
+                  <Textarea
+                    {...field("draft")}
+                    aria-label={tr(
+                      note ? "Внутренняя заметка" : "Ответ игроку",
+                    )}
+                    className={note ? "note" : ""}
+                    value={text}
+                    placeholder={tr(
+                      note
+                        ? "Видно только сотрудникам"
+                        : "Enter — отправить, Shift+Enter — новая строка",
+                    )}
+                    onChange={(e) => write(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (
+                        note ||
+                        e.key !== "Enter" ||
+                        e.shiftKey ||
+                        e.ctrlKey ||
+                        e.altKey ||
+                        e.metaKey ||
+                        e.nativeEvent.isComposing ||
+                        e.nativeEvent.keyCode === 229
+                      )
+                        return;
+                      e.preventDefault();
+                      if (!e.repeat && !busy && validate()) submitDraft();
+                    }}
+                  />
+                  {message("draft")}
+                  <div className="row">
+                    <ActionMenu
+                      label="Шаблоны"
+                      options={templates}
+                      on={(v) => write(text + tr(v))}
+                    />
+                    <ActionMenu
+                      label="Добавить ссылку"
+                      options={[...rs, ...tx].map((x) => x.id)}
+                      on={(v) => write(text + " " + v + " ")}
+                    />
+                    <Button
+                      variant="default"
+                      className={note ? "primary positive end" : "primary end"}
+                      disabled={busy}
+                      onClick={() => {
+                        if (validate()) submitDraft();
+                      }}
+                    >
+                      {tr(note ? "Сохранить" : "Отправить")}
+                    </Button>
+                  </div>
+                </>
+              )}
+            </Validation>
           </section>
         </article>
         <aside>
@@ -1928,7 +1943,7 @@ function Desk({
               className="link"
               onClick={() => push("Игрок", p)}
             >
-              {tr("Открыть полную карточку")} <I.ArrowUpRight />
+              {tr("Открыть полную карточку")}
             </Button>
           </section>
           {block(
@@ -2472,41 +2487,54 @@ function Desk({
           </>
         )}
         {r.status === "Ожидает" ? (
-          <>
-            <label className="decision">
-              {tr("Комментарий · обязателен при отклонении")}
-              <Textarea
-                disabled={!!why}
-                placeholder={tr("Объясните решение")}
-                value={comment}
-                onChange={(e) => H(e.target.value)}
-              />
-            </label>
-            {approvalError && (
-              <Alert variant="destructive" className="alert">
-                {tr(approvalError)}
-              </Alert>
+          <Validation
+            key={r.id}
+            errors={{
+              comment: !comment.trim() && "Укажите причину отклонения",
+            }}
+          >
+            {({ field, message, validate }) => (
+              <>
+                <label className="decision">
+                  {tr("Комментарий · обязателен при отклонении")}
+                  <Textarea
+                    {...field("comment")}
+                    disabled={!!why}
+                    placeholder={tr("Объясните решение")}
+                    value={comment}
+                    onChange={(e) => H(e.target.value)}
+                  />
+                  {message("comment")}
+                </label>
+                {approvalError && (
+                  <Alert variant="destructive" className="alert">
+                    {tr(approvalError)}
+                  </Alert>
+                )}
+                <div className="row">
+                  <Button
+                    variant="default"
+                    title={tr(approvalError)}
+                    className="primary positive"
+                    disabled={!!approvalError}
+                    onClick={() => decide(true)}
+                  >
+                    {tr("Одобрить")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    title={tr(why)}
+                    disabled={!!why}
+                    onClick={() => {
+                      if (validate()) decide(false);
+                    }}
+                  >
+                    {tr("Отклонить")}
+                  </Button>
+                </div>
+              </>
             )}
-            <div className="row">
-              <Button
-                variant="default"
-                title={tr(approvalError)}
-                className="primary positive"
-                disabled={!!approvalError}
-                onClick={() => decide(true)}
-              >
-                {tr("Одобрить")}
-              </Button>
-              <Button
-                variant="outline"
-                title={tr(why || (!comment.trim() ? "Укажите причину" : ""))}
-                disabled={!!why || !comment.trim()}
-                onClick={() => decide(false)}
-              >
-                {tr("Отклонить")}
-              </Button>
-            </div>
-          </>
+          </Validation>
         ) : (
           <p>{tr(r.decision)}</p>
         )}
@@ -2533,21 +2561,39 @@ function Desk({
       direct = role > 0 && n <= [0, 100, 1000, Infinity][role],
       cta = direct ? "Применить" : "Отправить на апрув",
       dup = existing(rid),
-      error = !dup && validSum ? operationError(p, type, wallet, n, rid) : "",
+      roundError = dup
+        ? "Корректировка по раунду уже существует"
+        : rid && operationError(p, type, wallet, 0, rid),
+      error =
+        !roundError && validSum ? operationError(p, type, wallet, n, rid) : "",
       terms = bonus ? "x" + x + " · " + days + " дн." : "";
     const update = (k, v) => U({ ...form, [k]: v });
-    const invalid =
-      !t ||
-      !validSum ||
-      error ||
-      !reason ||
-      (!bonus && text.trim().length < 20) ||
-      p.blocked ||
-      dup ||
-      (bonus &&
-        (!(x >= 0 && x !== "") ||
-          !(days > 0 && Number.isInteger(+days)) ||
-          (fs && !Number.isInteger(n))));
+    const errors = {
+      ticket: !t && "Выберите тикет игрока",
+      round: roundError,
+      amount: validSum
+        ? error
+        : !String(value).trim()
+          ? fs
+            ? "Укажите количество фриспинов."
+            : "Введите сумму."
+          : fs
+            ? "Введите целое число от 1 до 1 000 000 000."
+            : "Введите сумму от 0,01 до 1 000 000 000 с точностью до сотых.",
+      wager:
+        bonus &&
+        (x === "" || !Number.isFinite(+x) || x < 0) &&
+        "Укажите вейджер от 0.",
+      days:
+        bonus &&
+        (!Number.isSafeInteger(+days) || days < 1) &&
+        "Укажите целое число дней от 1.",
+      reason: !reason && "Выберите причину",
+      comment:
+        !bonus &&
+        text.trim().length < 20 &&
+        "Введите комментарий от 20 символов.",
+    };
     const positive = direct && type !== "Списание";
     const submit = () =>
       ask({
@@ -2607,200 +2653,217 @@ function Desk({
           ),
       });
     return (
-      <div className="form">
-        <h2>
-          {p.name} ·{" "}
-          <span className="identifier">
-            {form.chooseTicket ? p.id : "#" + t.id}
-          </span>
-        </h2>
-        {form.chooseTicket && (
-          <label>
-            {tr("Тикет")}
-            <Select
-              name="Тикет"
-              label="Выберите обращение"
-              value={t ? String(t.id) : ""}
-              options={choices.map((x) => String(x.id))}
-              labels={Object.fromEntries(
-                choices.map((x) => [x.id, "#" + x.id + " · " + tr(x.title)]),
-              )}
-              on={(id) =>
-                update(
-                  "t",
-                  choices.find((x) => x.id === Number(id)),
-                )
-              }
-            />
-          </label>
-        )}
-        <div className="fields">
-          <label>
-            {tr(bonus ? "Тип бонуса" : "Направление")}
-            <Select
-              name={bonus ? "Тип бонуса" : "Направление"}
-              options={
-                bonus
-                  ? ["Фриспины", "Бонусные деньги"]
-                  : ["Начисление", "Списание"]
-              }
-              value={type}
-              on={(v) => update("type", v)}
-            />
-          </label>
-          {!bonus && (
-            <>
+      <Validation errors={errors}>
+        {({ field, message, validate }) => (
+          <form
+            className="form"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!busy && !p.blocked && validate()) submit();
+            }}
+          >
+            <h2>
+              {p.name} ·{" "}
+              <span className="identifier">
+                {form.chooseTicket ? p.id : "#" + t.id}
+              </span>
+            </h2>
+            {form.chooseTicket && (
               <label>
-                {tr("Кошелёк")}
+                {tr("Тикет")}
                 <Select
-                  name="Кошелёк"
-                  options={["Реальный", "Бонусный"]}
-                  value={wallet === "cash" ? "Реальный" : "Бонусный"}
-                  on={(v) =>
-                    update("wallet", v === "Реальный" ? "cash" : "bonus")
+                  {...field("ticket")}
+                  name="Тикет"
+                  label="Выберите обращение"
+                  value={t ? String(t.id) : ""}
+                  options={choices.map((x) => String(x.id))}
+                  labels={Object.fromEntries(
+                    choices.map((x) => [
+                      x.id,
+                      "#" + x.id + " · " + tr(x.title),
+                    ]),
+                  )}
+                  on={(id) =>
+                    update(
+                      "t",
+                      choices.find((x) => x.id === Number(id)),
+                    )
                   }
                 />
+                {message("ticket")}
               </label>
+            )}
+            <div className="fields">
               <label>
-                {tr("Раунд")}
+                {tr(bonus ? "Тип бонуса" : "Направление")}
                 <Select
-                  searchable
-                  name="Раунд"
-                  label="Без привязки к раунду"
-                  options={rounds.filter((r) => r.p === p).map((r) => r.id)}
-                  value={rid}
-                  on={(v) => update("rid", v)}
+                  name={bonus ? "Тип бонуса" : "Направление"}
+                  options={
+                    bonus
+                      ? ["Фриспины", "Бонусные деньги"]
+                      : ["Начисление", "Списание"]
+                  }
+                  value={type}
+                  on={(v) => update("type", v)}
                 />
               </label>
-            </>
-          )}
-          {dup && (
+              {!bonus && (
+                <>
+                  <label>
+                    {tr("Кошелёк")}
+                    <Select
+                      name="Кошелёк"
+                      options={["Реальный", "Бонусный"]}
+                      value={wallet === "cash" ? "Реальный" : "Бонусный"}
+                      on={(v) =>
+                        update("wallet", v === "Реальный" ? "cash" : "bonus")
+                      }
+                    />
+                  </label>
+                  <label>
+                    {tr("Раунд")}
+                    <Select
+                      {...field("round")}
+                      searchable
+                      name="Раунд"
+                      label="Без привязки к раунду"
+                      options={rounds.filter((r) => r.p === p).map((r) => r.id)}
+                      value={rid}
+                      on={(v) => update("rid", v)}
+                    />
+                    {message("round")}
+                  </label>
+                </>
+              )}
+              <label>
+                {fs ? tr("Количество фриспинов") : tr("Сумма,") + " " + p.unit}
+                <Input
+                  {...field("amount")}
+                  inputMode={fs ? "numeric" : "decimal"}
+                  placeholder={tr(fs ? "Например, 20" : "0,00")}
+                  value={value}
+                  onChange={(e) => update("value", e.target.value)}
+                />
+                {message("amount")}
+              </label>
+              {dup && (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="link"
+                  onClick={() => push("Заявка", dup)}
+                >
+                  {tr("Уже есть корректировка №")}
+                  {dup.id}
+                </Button>
+              )}
+            </div>
+            {bonus && (
+              <div className="row">
+                <label>
+                  {tr("Вейджер, x")}
+                  <Input
+                    {...field("wager")}
+                    type="number"
+                    value={x}
+                    onChange={(e) => update("x", e.target.value)}
+                  />
+                  {message("wager")}
+                </label>
+                <label>
+                  {tr("Срок, дней")}
+                  <Input
+                    {...field("days")}
+                    type="number"
+                    value={days}
+                    onChange={(e) => update("days", e.target.value)}
+                  />
+                  {message("days")}
+                </label>
+              </div>
+            )}
+            <label>
+              {tr("Причина")}
+              <Select
+                {...field("reason")}
+                name="Причина"
+                label="Выберите причину"
+                options={[
+                  "Ошибка выплаты",
+                  "Ошибка депозита",
+                  "Компенсация",
+                  "Лояльность",
+                  "Другое",
+                ]}
+                value={reason}
+                on={(v) => update("reason", v)}
+              />
+              {message("reason")}
+            </label>
+            <label>
+              {tr("Комментарий")}{" "}
+              {tr(bonus ? "(необязательно)" : "· минимум 20 символов")}
+              <Textarea
+                {...field("comment")}
+                value={text}
+                placeholder={tr(
+                  bonus ? "Комментарий" : "Комментарий от 20 символов",
+                )}
+                onChange={(e) => update("text", e.target.value)}
+              />
+              {message("comment")}
+            </label>
+            {!bonus && text.trim().length < 20 && (
+              <small>
+                {tr("Осталось ввести символов —")} {20 - text.trim().length}
+              </small>
+            )}
+            <div className="preview" aria-live="polite">
+              <b>
+                {tr(wallet === "cash" ? "Реальный" : "Бонусный")}{" "}
+                {tr("баланс ·")}{" "}
+                <span className="identifier">
+                  {money(before, p)}
+                  {validSum &&
+                    !fs &&
+                    !error &&
+                    !roundError &&
+                    " → " + money(after, p)}
+                </span>
+              </b>
+              {error && !field("amount")["aria-invalid"] && (
+                <span className="danger" role="alert">
+                  {tr(error)}
+                </span>
+              )}
+              {fs && tr("Для расчёта порога 1 FS = € 1")}
+              <p>
+                {!validSum
+                  ? tr(
+                      fs
+                        ? "Укажите количество фриспинов, чтобы проверить условия апрува."
+                        : "Укажите сумму, чтобы проверить условия апрува.",
+                    )
+                  : error || roundError
+                    ? ""
+                    : direct
+                      ? tr("Будет применено сразу")
+                      : tr("Потребуется апрув ·") +
+                        " " +
+                        (n > 1000 ? "Head" : tr("Тимлид"))}
+              </p>
+            </div>
             <Button
-              variant="link"
-              className="link"
-              onClick={() => push("Заявка", dup)}
+              variant="default"
+              className={positive ? "primary positive" : "primary"}
+              type="submit"
             >
-              {tr("Уже есть корректировка №")}
-              {dup.id}
+              {tr(cta)}
             </Button>
-          )}
-          <label>
-            {fs ? tr("Количество фриспинов") : tr("Сумма,") + " " + p.unit}
-            <Input
-              aria-invalid={!!value && !validSum}
-              inputMode={fs ? "numeric" : "decimal"}
-              placeholder={tr(fs ? "Например, 20" : "0,00")}
-              value={value}
-              onChange={(e) => update("value", e.target.value)}
-            />
-          </label>
-        </div>
-        {value !== "" && !validSum && (
-          <span role="alert" className="danger">
-            {tr(
-              fs
-                ? "Введите целое число от 1 до 1 000 000 000."
-                : "Введите сумму от 0,01 до 1 000 000 000 с точностью до сотых.",
-            )}
-          </span>
+          </form>
         )}
-        {bonus && (
-          <div className="row">
-            <label>
-              {tr("Вейджер, x")}
-              <Input
-                type="number"
-                value={x}
-                onChange={(e) => update("x", e.target.value)}
-              />
-            </label>
-            <label>
-              {tr("Срок, дней")}
-              <Input
-                type="number"
-                value={days}
-                onChange={(e) => update("days", e.target.value)}
-              />
-            </label>
-          </div>
-        )}
-        {bonus &&
-          (!(x >= 0 && x !== "") || !(days > 0 && Number.isInteger(+days))) && (
-            <span className="danger" role="alert">
-              {tr("Укажите неотрицательный вейджер и целое число дней от 1.")}
-            </span>
-          )}
-        <label>
-          {tr("Причина")}
-          <Select
-            name="Причина"
-            label="Выберите причину"
-            options={[
-              "Ошибка выплаты",
-              "Ошибка депозита",
-              "Компенсация",
-              "Лояльность",
-              "Другое",
-            ]}
-            value={reason}
-            on={(v) => update("reason", v)}
-          />
-        </label>
-        <label>
-          {tr("Комментарий")}{" "}
-          {tr(bonus ? "(необязательно)" : "· минимум 20 символов")}
-          <Textarea
-            value={text}
-            placeholder={tr(
-              bonus ? "Комментарий" : "Комментарий от 20 символов",
-            )}
-            onChange={(e) => update("text", e.target.value)}
-          />
-        </label>
-        {!bonus && text.trim().length < 20 && (
-          <small>
-            {tr("Осталось ввести символов —")} {20 - text.trim().length}
-          </small>
-        )}
-        <div className="preview" aria-live="polite">
-          <b>
-            {tr(wallet === "cash" ? "Реальный" : "Бонусный")} {tr("баланс ·")}{" "}
-            <span className="identifier">
-              {money(before, p)}
-              {validSum && !fs && !error && " → " + money(after, p)}
-            </span>
-          </b>
-          {error && (
-            <span className="danger" role="alert">
-              {tr(error)}
-            </span>
-          )}
-          {fs && tr("Для расчёта порога 1 FS = € 1")}
-          <p>
-            {!validSum
-              ? tr(
-                  fs
-                    ? "Укажите количество фриспинов, чтобы проверить условия апрува."
-                    : "Укажите сумму, чтобы проверить условия апрува.",
-                )
-              : error
-                ? ""
-                : direct
-                  ? tr("Будет применено сразу")
-                  : tr("Потребуется апрув ·") +
-                    " " +
-                    (n > 1000 ? "Head" : tr("Тимлид"))}
-          </p>
-        </div>
-        <Button
-          variant="default"
-          className={positive ? "primary positive" : "primary"}
-          disabled={!!invalid}
-          onClick={submit}
-        >
-          {tr(cta)}
-        </Button>
-      </div>
+      </Validation>
     );
   }
   function panel({ kind, item: x, tab }: Panel) {
@@ -2908,7 +2971,6 @@ function Desk({
         </div>
         {[0, 1, 2, 3, 5, 4].map((i) => {
           const x = pages[i];
-          const Icon = icons[i];
           return (
             <Button
               variant="outline"
@@ -2920,7 +2982,6 @@ function Desk({
               onClick={() => home(i)}
               className={page === i ? "current" : ""}
             >
-              <Icon />
               <span>{tr(x)}</span>
               {(i === 0 || i === 3 || i === 4) && (
                 <b>
@@ -2931,7 +2992,6 @@ function Desk({
           );
         })}
         <Button variant="ghost" className="flat" onClick={() => P(guideTitle)}>
-          <I.ListChecks />
           {tr(guideTitle)}
           <b>
             {guide.done.length}/{tasks.length}
@@ -2986,7 +3046,7 @@ function Desk({
             aria-keyshortcuts="Control+k Meta+k"
             onClick={lookup}
           >
-            <I.Search />
+            <I.Search className="compact-icon" />
             <span>{tr("Глобальный поиск")}</span>
             <Kbd aria-hidden="true" className="end">
               Ctrl K
@@ -3026,7 +3086,7 @@ function Desk({
                 })
               }
             >
-              <I.RotateCcw />
+              <I.RotateCcw className="compact-icon" />
               <span>{tr("Сбросить демо")}</span>
             </Button>
             <Button
@@ -3244,7 +3304,6 @@ function Desk({
           close={() => checkpoint(false)}
         >
           <Button className="primary" onClick={() => checkpoint(false)}>
-            <I.Play />
             {tr("Продолжить работу")}
           </Button>
         </ActionDialog>
