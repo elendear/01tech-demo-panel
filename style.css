@@ -1913,3 +1913,28 @@ nav .shift button {
   }
   .shift-header { margin: 0; gap: 12px; }
 }
+
+.app .language-switch {
+  flex: 0 0 36px;
+  margin-inline-start: auto;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.app .language-switch + .theme { margin-inline-start: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .language-switch span { animation: language-in 150ms ease-out; }
+  @keyframes language-in {
+    from { opacity: .35; transform: translateY(2px); }
+  }
+}
+header .global { min-width: 36px; flex-shrink: 1; }
+/* Keep the language control in place when adjacent labels change. */
+.app header .drop-trigger { min-width: 114px; }
+.app header .user { min-width: 136px; justify-content: space-between; }
+@media (min-width: 561px) {
+  header .reset-tools button:first-child { min-width: 146px; }
+}
+@media (max-width: 420px) {
+  nav .shift-header { flex-basis: 100%; }
+}

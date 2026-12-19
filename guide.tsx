@@ -1,3 +1,4 @@
+import { useTranslate } from "@/language";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -77,6 +78,7 @@ export function GuideBar({
   role: number;
   open: () => void;
 }) {
+  const tr = useTranslate();
   const { index, done, view } = guide;
   const task = tasks[index];
   const welcome = view === "welcome";
@@ -97,7 +99,7 @@ export function GuideBar({
   }
   const hide = () => update({ ...guide, view: "hidden" });
   return (
-    <section className="guide-bar" aria-label="Демонстрация">
+    <section className="guide-bar" aria-label={tr("Демонстрация")}>
       {welcome ? (
         <span className="guide-icon">
           <ListChecks />
@@ -107,8 +109,8 @@ export function GuideBar({
           className="flat guide-position"
           variant="ghost"
           onClick={open}
-          title="Все задания"
-          aria-label={`${index + 1} / ${tasks.length} · Все задания`}
+          title={tr("Все задания")}
+          aria-label={`${index + 1} / ${tasks.length} · ${tr("Все задания")}`}
         >
           <ClipboardList />
           {index + 1} / {tasks.length}
@@ -117,23 +119,24 @@ export function GuideBar({
       <div className="guide-copy" aria-live="polite">
         {welcome ? (
           <>
-            <strong>Знакомство с панелью поддержки</strong>
+            <strong>{tr("Знакомство с панелью поддержки")}</strong>
             <p>
-              Пройдите 7 заданий в разных ролях. В разделе «Задания демо» можно
-              записать впечатления и вернуться к пропущенным заданиям.
+              {tr(
+                "Пройдите 7 заданий в разных ролях. В разделе «Задания демо» можно записать впечатления и вернуться к пропущенным заданиям.",
+              )}
             </p>
           </>
         ) : (
           <>
-            <strong>{task.title}</strong>
+            <strong>{tr(task.title)}</strong>
             <span className={wrongRole ? "guide-required" : "guide-role"}>
               {wrongRole
-                ? "Нажмите на имя справа вверху и выберите «" +
-                  roles[task.role] +
+                ? tr("Нажмите на имя справа вверху и выберите «") +
+                  tr(roles[task.role]) +
                   "»"
-                : roles[role]}
+                : tr(roles[role])}
             </span>
-            <p>{task.text}</p>
+            <p>{tr(task.text)}</p>
           </>
         )}
       </div>
@@ -141,13 +144,13 @@ export function GuideBar({
         {welcome ? (
           <>
             <Button className="flat" variant="ghost" onClick={hide}>
-              Пропустить
+              {tr("Пропустить")}
             </Button>
             <Button
               className="primary"
               onClick={() => update({ ...guide, view: "active" })}
             >
-              Начать демо <ArrowRight />
+              {tr("Начать демо")} <ArrowRight />
             </Button>
           </>
         ) : (
@@ -157,7 +160,7 @@ export function GuideBar({
               className="flat"
               onClick={() => next(false)}
             >
-              {completed ? "Дальше" : "Пропустить"}
+              {tr(completed ? "Дальше" : "Пропустить")}
             </Button>
             {completed ? (
               <Button
@@ -166,7 +169,7 @@ export function GuideBar({
                   update({ ...guide, done: done.filter((i) => i !== index) })
                 }
               >
-                Снять отметку
+                {tr("Снять отметку")}
               </Button>
             ) : (
               <Button
@@ -174,15 +177,15 @@ export function GuideBar({
                 disabled={wrongRole}
                 onClick={() => next(true)}
               >
-                <Check /> Готово
+                <Check /> {tr("Готово")}
               </Button>
             )}
             <Button
               variant="ghost"
               className="flat"
               size="icon"
-              title="Свернуть задание"
-              aria-label="Свернуть задание"
+              title={tr("Свернуть задание")}
+              aria-label={tr("Свернуть задание")}
               onClick={hide}
             >
               <X />
@@ -199,6 +202,7 @@ export function GuidePanel({
   update,
   close,
 }: GuideProps & { close: () => void }) {
+  const tr = useTranslate();
   const [notice, setNotice] = useState("");
   const count = guide.done.length;
   const finished = count === tasks.length;
@@ -214,8 +218,8 @@ export function GuidePanel({
     <div className="guide-panel">
       <strong>
         {finished
-          ? "Все задания выполнены. Спасибо!"
-          : "Выполнено " + count + " из " + tasks.length}
+          ? tr("Все задания выполнены. Спасибо!")
+          : tr("Выполнено") + " " + count + " " + tr("из") + " " + tasks.length}
       </strong>
       <div className="guide-track" aria-hidden="true">
         {tasks.map((task, i) => (
@@ -226,8 +230,9 @@ export function GuidePanel({
         ))}
       </div>
       <p>
-        Чтобы сменить роль, нажмите на имя сотрудника в правом верхнем углу.
-        Входить заново не нужно.
+        {tr(
+          "Чтобы сменить роль, нажмите на имя сотрудника в правом верхнем углу. Входить заново не нужно.",
+        )}
       </p>
       <div className="guide-list">
         {tasks.map((task, i) => {
@@ -251,32 +256,35 @@ export function GuidePanel({
                 {done ? (
                   <>
                     <Check />
-                    <span className="sr">Выполнено</span>
+                    <span className="sr">{tr("Выполнено")}</span>
                   </>
                 ) : (
                   String(i + 1).padStart(2, "0")
                 )}
               </span>
               <span>
-                {task.title}
-                <small>{roles[task.role]}</small>
+                {tr(task.title)}
+                <small>{tr(roles[task.role])}</small>
               </span>
               <ChevronRight />
             </Button>
           );
         })}
       </div>
-      <h3>Как прошла работа?</h3>
+      <h3>{tr("Как прошла работа?")}</h3>
       <p>
-        Было ли понятно, с чего начать и что изменилось после каждого действия?
-        Что пришлось долго искать? Чего не хватало и что хотелось бы упростить?
+        {tr(
+          "Было ли понятно, с чего начать и что изменилось после каждого действия? Что пришлось долго искать? Чего не хватало и что хотелось бы упростить?",
+        )}
       </p>
       <p>
-        Если задание не получилось, расскажите, где остановились и чего ожидали.
+        {tr(
+          "Если задание не получилось, расскажите, где остановились и чего ожидали.",
+        )}
       </p>
       <Textarea
-        aria-label="Черновик отзыва"
-        placeholder="Ваши впечатления"
+        aria-label={tr("Черновик отзыва")}
+        placeholder={tr("Ваши впечатления")}
         value={guide.feedback}
         onChange={(e) => {
           setNotice("");
@@ -284,18 +292,19 @@ export function GuidePanel({
         }}
       />
       <small>
-        Черновик хранится только в этом браузере до сброса демо. Отправьте отзыв
-        тому, кто пригласил вас на тестирование.
+        {tr(
+          "Черновик хранится только в этом браузере до сброса демо. Отправьте отзыв тому, кто пригласил вас на тестирование.",
+        )}
       </small>
       <div className="guide-actions">
-        <small role="status">{notice}</small>
+        <small role="status">{tr(notice)}</small>
         <Button
           variant="outline"
           disabled={!guide.feedback.trim()}
           onClick={copy}
         >
           <Copy />
-          Скопировать отзыв
+          {tr("Скопировать отзыв")}
         </Button>
       </div>
     </div>

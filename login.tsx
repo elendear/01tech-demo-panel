@@ -1,3 +1,4 @@
+import { useTranslate, LanguageSwitch } from "@/language";
 import { useState, type CSSProperties } from "react";
 import { Eye, EyeOff, Headset } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ export function Login({
   toggle: () => void;
   enter: () => void;
 }) {
+  const tr = useTranslate();
   const [shown, show] = useState(false);
   const [error, setError] = useState(false);
   const reveal = shown ? "Скрыть пароль" : "Показать пароль";
@@ -58,6 +60,7 @@ export function Login({
           </svg>
           All brands
         </div>
+        <LanguageSwitch />
         <ThemeButton dark={dark} toggle={toggle} />
       </div>
       <main className="login-main">
@@ -79,18 +82,18 @@ export function Login({
           <div className="login-mark">
             <Headset aria-hidden="true" />
           </div>
-          <h1 id="login-title">Вход для сотрудников</h1>
-          <p>Панель службы поддержки</p>
-          <label htmlFor="login-email">Рабочая почта</label>
+          <h1 id="login-title">{tr("Вход для сотрудников")}</h1>
+          <p>{tr("Панель службы поддержки")}</p>
+          <label htmlFor="login-email">{tr("Рабочая почта")}</label>
           <Input
             id="login-email"
             type="email"
             name="email"
             autoComplete="username"
-            placeholder="name@example.com"
+            placeholder={tr("name@example.com")}
             required
           />
-          <label htmlFor="login-password">Пароль</label>
+          <label htmlFor="login-password">{tr("Пароль")}</label>
           <div className="login-password">
             <Input
               id="login-password"
@@ -98,7 +101,7 @@ export function Login({
               autoComplete="current-password"
               type={shown ? "text" : "password"}
               required
-              placeholder="Введите пароль"
+              placeholder={tr("Введите пароль")}
               aria-invalid={error}
               aria-describedby={error ? "login-error" : undefined}
             />
@@ -106,7 +109,7 @@ export function Login({
               type="button"
               className="flat"
               variant="ghost"
-              aria-label={reveal}
+              aria-label={tr(reveal)}
               onClick={() => show(!shown)}
             >
               {shown ? <EyeOff /> : <Eye />}
@@ -114,15 +117,15 @@ export function Login({
           </div>
           {error && (
             <div role="alert" id="login-error">
-              Неверная почта или пароль. Попробуйте ещё раз.
+              {tr("Неверная почта или пароль. Попробуйте ещё раз.")}
             </div>
           )}
           <Button type="submit" className="primary">
-            Войти
+            {tr("Войти")}
           </Button>
         </form>
       </main>
-      <footer>Демоверсия · Используйте только тестовые данные</footer>
+      <footer>{tr("Демоверсия · Используйте только тестовые данные")}</footer>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useLanguage } from "@/language";
 import { Button } from "@/components/ui/button";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -72,6 +73,7 @@ export function ThemeButton({
   dark: boolean;
   toggle: () => void;
 }) {
+  const language = useLanguage();
   function switchTheme() {
     const root = document.documentElement;
     root.classList.add("changing-theme");
@@ -83,7 +85,7 @@ export function ThemeButton({
     <Button
       variant="ghost"
       className="end flat theme"
-      aria-label="Тема"
+      aria-label={language === "en" ? "Theme" : "Тема"}
       aria-pressed={dark}
       onClick={switchTheme}
     >

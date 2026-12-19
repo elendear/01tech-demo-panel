@@ -1,3 +1,4 @@
+import { useTranslate, LanguageProvider, LanguageSwitch } from "@/language";
 import {
   loadDesk,
   saveDesk,
@@ -119,6 +120,7 @@ function referenceText(text: string) {
 const match = (v: string, q = "") =>
   v.toLowerCase().includes(q.trim().toLowerCase());
 function Tag({ value }) {
+  const tr = useTranslate();
   return (
     <Badge
       variant="secondary"
@@ -152,7 +154,7 @@ function Tag({ value }) {
                   : "neutral")
       }
     >
-      {value}
+      {tr(value)}
     </Badge>
   );
 }
@@ -186,6 +188,7 @@ function Table({
   open = null as null | ((i: number) => void),
   cursor = -1,
 }) {
+  const tr = useTranslate();
   const sortKey =
     "sort." + heads.filter((x: unknown) => typeof x === "string").join("|");
   const [local, updateLocal] = state<Sort>(() =>
@@ -211,7 +214,9 @@ function Table({
       <DataTable>
         {widths && (
           <colgroup>
-            {widths.map((width, i) => <col key={i} style={{width: width + "%"}} />)}
+            {widths.map((width, i) => (
+              <col key={i} style={{ width: width + "%" }} />
+            ))}
           </colgroup>
         )}
         <TableHeader>
@@ -233,7 +238,7 @@ function Table({
                   <Button
                     variant="ghost"
                     className="sort flat"
-                    title={"Сортировать по " + h}
+                    title={tr("Сортировать по") + " " + tr(h)}
                     onClick={(e) => {
                       (onSort ?? setLocal)({
                         column: i,
@@ -242,7 +247,7 @@ function Table({
                       e.currentTarget.closest(".scroll")!.scrollTop = 0;
                     }}
                   >
-                    {h}
+                    {tr(h)}
                     {i === column ? (
                       direction === 1 ? (
                         <I.ChevronUp />
@@ -294,7 +299,7 @@ function Table({
                           : undefined
                     }
                   >
-                    {dateCell(v)}
+                    {dateCell(typeof v === "string" ? tr(v) : v)}
                   </TableCell>
                 ))}
               </TableRow>
@@ -305,8 +310,8 @@ function Table({
       {!rows.length && (
         <div className="empty" role="status">
           <I.SearchX />
-          <b>Нет записей</b>
-          <span>Проверьте запрос и фильтры.</span>
+          <b>{tr("Нет записей")}</b>
+          <span>{tr("Проверьте запрос и фильтры.")}</span>
         </div>
       )}
     </div>
@@ -329,6 +334,7 @@ function Modal({
   small = false,
   player = undefined as Player | undefined,
 }) {
+  const tr = useTranslate();
   const ref = useRef<HTMLDialogElement>(null);
   const pending = title === "Выполняем действие…";
   async function dismiss() {
@@ -354,7 +360,7 @@ function Modal({
   return (
     <dialog
       ref={ref}
-      aria-label={title}
+      aria-label={tr(title)}
       className={small ? "small" : ""}
       data-instant={title === "Поиск" || title === guideTitle || pending}
       onCancel={(e) => {
@@ -380,17 +386,17 @@ function Modal({
                 variant="ghost"
                 className="flat"
                 onClick={dismiss}
-                aria-label="Назад"
+                aria-label={tr("Назад")}
               >
                 <I.ArrowLeft />
               </Button>
             )}
-            {player ? <PlayerHeading player={player} /> : <h2>{title}</h2>}
+            {player ? <PlayerHeading player={player} /> : <h2>{tr(title)}</h2>}
             {!pending && (
               <Button
                 variant="ghost"
                 className="end flat"
-                aria-label="Закрыть"
+                aria-label={tr("Закрыть")}
                 onClick={dismiss}
               >
                 <I.X />
@@ -403,7 +409,12 @@ function Modal({
     </dialog>
   );
 }
-function ActionDialog({ title, message, close, children }: {
+function ActionDialog({
+  title,
+  message,
+  close,
+  children,
+}: {
   title: string;
   message: ReactNode;
   close: () => void;
@@ -493,6 +504,7 @@ function Desk({
   toggle: () => void;
   logout: () => void;
 }) {
+  const tr = useTranslate();
   const [saved] = state(loadDesk);
   const [guide, setGuide] = state(saved?.guide ?? initialGuide);
   const [startedAt] = state(() => saved?.startedAt ?? Date.now());
@@ -562,21 +574,36 @@ function Desk({
       return () => clearTimeout(id);
     }
   }, [toast]);
-  const [shift, setShift] = state(() => saved?.shift ?? {
-    seconds: staff.map(() => 0), since: elapsed(), paused: false,
-  });
-  const worked = shift.seconds[role] + (shift.paused ? 0 : Math.max(0, clock - shift.since));
-  const duration = [Math.floor(worked / 3600), Math.floor(worked / 60) % 60, worked % 60]
-    .map(n => String(n).padStart(2, "0")).join(":");
+  const [shift, setShift] = state(
+    () =>
+      saved?.shift ?? {
+        seconds: staff.map(() => 0),
+        since: elapsed(),
+        paused: false,
+      },
+  );
+  const worked =
+    shift.seconds[role] + (shift.paused ? 0 : Math.max(0, clock - shift.since));
+  const duration = [
+    Math.floor(worked / 3600),
+    Math.floor(worked / 60) % 60,
+    worked % 60,
+  ]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
   function checkpoint(paused: boolean) {
     const now = elapsed();
     const seconds = [...shift.seconds];
     if (!shift.paused) seconds[role] += Math.max(0, now - shift.since);
     setShift({ seconds, since: now, paused });
   }
-  const activity = db.audit.filter(a => a.actor === role);
-  const resolved = new Set(activity.filter(a => a.action === "Статус" && a.detail === "Решён").map(a => a.t.id)).size;
-  const replies = activity.filter(a => a.action === "Ответ").length;
+  const activity = db.audit.filter((a) => a.actor === role);
+  const resolved = new Set(
+    activity
+      .filter((a) => a.action === "Статус" && a.detail === "Решён")
+      .map((a) => a.t.id),
+  ).size;
+  const replies = activity.filter((a) => a.action === "Ответ").length;
   function run(
     fn: () => void | string,
     msg = "Изменения сохранены",
@@ -784,7 +811,7 @@ function Desk({
   const queue = groups[tab]
     .filter(
       (t) =>
-        match("#" + t.id + " " + t.title + " " + playerText(t.p), f.q) &&
+        match("#" + t.id + " " + tr(t.title) + " " + playerText(t.p), f.q) &&
         ok("Статус", statuses[t.s]) &&
         ok("Приоритет", t.priority) &&
         ok("Категория", t.cat) &&
@@ -944,7 +971,7 @@ function Desk({
         {n < 0 ? (
           "−"
         ) : n < t.slaDuration * 0.2 ? (
-          <I.Timer aria-label="Осталось менее 20% времени" />
+          <I.Timer aria-label={tr("Осталось менее 20% времени")} />
         ) : (
           ""
         )}
@@ -963,7 +990,7 @@ function Desk({
       {p.vip && (
         <I.Crown
           fill="currentColor"
-          aria-label={p.vip}
+          aria-label={tr(p.vip)}
           className="gold"
           size={13}
         />
@@ -987,7 +1014,7 @@ function Desk({
           }}
           heads={[
             <Checkbox
-              aria-label="Выбрать все"
+              aria-label={tr("Выбрать все")}
               indeterminate={
                 visibleChecked.length > 0 &&
                 visibleChecked.length < queue.length
@@ -1012,28 +1039,28 @@ function Desk({
           ]}
           rows={queue.map((t) => [
             <Checkbox
-              aria-label={"Выбрать " + t.id}
+              aria-label={tr("Выбрать") + " " + t.id}
               checked={checked.includes(t.id)}
               onClick={(e) => e.stopPropagation()}
-              title="Shift + клик — выбрать или снять выделение диапазона"
+              title={tr("Shift + клик — выбрать или снять выделение диапазона")}
               onCheckedChange={(_, details) =>
                 toggleRow(t.id, (details.event as MouseEvent).shiftKey)
               }
             />,
             <code>#{t.id}</code>,
-            <b>{t.title}</b>,
+            <b>{tr(t.title)}</b>,
             name(t.p),
             t.p.brand,
             t.cat,
             <span className={"priority p" + priorities.indexOf(t.priority)}>
               <i />
-              {t.priority}
+              {tr(t.priority)}
             </span>,
             <Tag value={statuses[t.s]} />,
             t.a < 0 ? (
-              <em>Не назначен</em>
+              <em>{tr("Не назначен")}</em>
             ) : (
-              <span className="person">{staff[t.a]}</span>
+              <span className="person">{tr(staff[t.a])}</span>
             ),
             sla(t),
             t.updated,
@@ -1078,12 +1105,14 @@ function Desk({
             p.country,
             p.email,
             p.vip || "—",
-            <Hint text={p.kyc}>
+            <Hint text={tr(p.kyc)}>
               <span
                 role="img"
                 tabIndex={0}
-                aria-label={p.kyc}
-                className={p.kyc === "Пройден" ? "kyc-icon good" : "kyc-icon warn"}
+                aria-label={tr(p.kyc)}
+                className={
+                  p.kyc === "Пройден" ? "kyc-icon good" : "kyc-icon warn"
+                }
               >
                 {p.kyc === "Пройден" ? <I.Check /> : <I.Eye />}
               </span>
@@ -1137,7 +1166,7 @@ function Desk({
             r.provider,
             r.time,
             <Tag value={r.status} />,
-            <strong className="danger">{r.anomaly}</strong>,
+            <strong className="danger">{tr(r.anomaly)}</strong>,
             money(difference(r), r.p),
           ])}
           open={(i) => push("Раунд", list[i])}
@@ -1185,8 +1214,8 @@ function Desk({
             name(r.t.p),
             amount(r),
             <>
-              {staff[r.owner]}
-              <small>{roles[r.owner]}</small>
+              {tr(staff[r.owner])}
+              <small>{tr(roles[r.owner])}</small>
             </>,
             "#" + r.t.id,
             r.rid || "—",
@@ -1200,7 +1229,7 @@ function Desk({
     const list = logs.filter(
       (l) =>
         match(
-          l.detail +
+          tr(l.detail) +
             (l.operation ? amount(l.operation) : "") +
             l.t.id +
             l.t.p.name,
@@ -1213,7 +1242,11 @@ function Desk({
     return (
       <Table
         amountColumn={showAmount ? 6 : -1}
-        widths={showAmount ? [10, 12, 13, 16, 8, 19, 12, 10] : [10, 12, 13, 16, 8, 31, 10]}
+        widths={
+          showAmount
+            ? [10, 12, 13, 16, 8, 19, 12, 10]
+            : [10, 12, 13, 16, 8, 31, 10]
+        }
         heads={[
           "Время",
           "Сотрудник",
@@ -1240,7 +1273,7 @@ function Desk({
           roles[l.actor],
           l.action,
           "#" + l.t.id,
-          <div className="detail">{referenceText(l.detail)}</div>,
+          <div className="detail">{referenceText(tr(l.detail))}</div>,
           ...(showAmount ? [l.operation ? amount(l.operation) : "—"] : []),
           l.t.p.brand,
         ])}
@@ -1258,9 +1291,14 @@ function Desk({
   const excluded = visibleChecked.length - selected.length;
   function listPage() {
     return (
-      <main key={page} className={["tickets", "players", "rounds", "approvals", "", "audit"][page]}>
+      <main
+        key={page}
+        className={
+          ["tickets", "players", "rounds", "approvals", "", "audit"][page]
+        }
+      >
         <div className="row title">
-          <h1>{pages[page]}</h1>
+          <h1>{tr(pages[page])}</h1>
           <span className="total">
             {
               [
@@ -1274,11 +1312,13 @@ function Desk({
             }
           </span>
           <div className="end row muted">
-            <span>Обновлено в {updated}</span>
+            <span>
+              {tr("Обновлено в")} {updated}
+            </span>
             <Button
               variant="ghost"
               className="flat"
-              aria-label="Обновить"
+              aria-label={tr("Обновить")}
               onClick={() => {
                 L(true);
                 setTimeout(() => {
@@ -1305,7 +1345,7 @@ function Desk({
                   clear();
                 }}
               >
-                {x}
+                {tr(x)}
                 <span>{groups[i].length}</span>
               </Button>
             ))}
@@ -1316,7 +1356,7 @@ function Desk({
             <label className="search">
               <I.Search />
               <Input
-                placeholder={
+                placeholder={tr(
                   [
                     "Поиск по тикетам",
                     "Имя, ID, email или телефон",
@@ -1324,9 +1364,9 @@ function Desk({
                     "Заявка, тикет или игрок",
                     "",
                     "Детали или тикет",
-                  ][page]
-                }
-                aria-label={"Поиск · " + pages[page]}
+                  ][page],
+                )}
+                aria-label={tr("Поиск ·") + " " + tr(pages[page])}
                 value={f.q || ""}
                 onChange={(e) => filter("q", e.target.value)}
               />
@@ -1342,13 +1382,17 @@ function Desk({
                   aria-expanded={extra}
                   onClick={() => E(!extra)}
                 >
-                  Фильтры <I.ChevronDown />
+                  {tr("Фильтры")} <I.ChevronDown />
                 </Button>
               </>
             ) : page === 1 ? (
               <>
                 {pick("KYC", ["Пройден", "На проверке"], "Все статусы KYC")}
-                {pick("VIP", ["Gold", "Platinum", "Silver", "Без VIP"], "Все уровни VIP")}
+                {pick(
+                  "VIP",
+                  ["Gold", "Platinum", "Silver", "Без VIP"],
+                  "Все уровни VIP",
+                )}
               </>
             ) : page === 2 ? (
               <>
@@ -1360,7 +1404,11 @@ function Desk({
                   "Не закрыт",
                   "Отменён",
                 ])}
-                {pick("Сверка", ["Расхождение", "Совпадает"], "Все результаты сверки")}
+                {pick(
+                  "Сверка",
+                  ["Расхождение", "Совпадает"],
+                  "Все результаты сверки",
+                )}
               </>
             ) : page === 3 ? (
               <>
@@ -1376,8 +1424,8 @@ function Desk({
                   <Input
                     key={k}
                     type="number"
-                    aria-label={i ? "Сумма до" : "Сумма от"}
-                    placeholder={i ? "Сумма до" : "Сумма от"}
+                    aria-label={tr(i ? "Сумма до" : "Сумма от")}
+                    placeholder={tr(i ? "Сумма до" : "Сумма от")}
                     value={f[k] || ""}
                     onChange={(e) => filter(k, e.target.value)}
                   />
@@ -1385,19 +1433,31 @@ function Desk({
               </>
             ) : (
               <>
-                {pick("Сотрудник", role >= 2 ? staff : [staff[role]], "Все сотрудники")}
-                {pick("Действие", [...new Set(logs.map((a) => a.action))], "Все действия")}
+                {pick(
+                  "Сотрудник",
+                  role >= 2 ? staff : [staff[role]],
+                  "Все сотрудники",
+                )}
+                {pick(
+                  "Действие",
+                  [...new Set(logs.map((a) => a.action))],
+                  "Все действия",
+                )}
               </>
             )}
             {Object.values(f).some(Boolean) && (
               <Button variant="outline" onClick={() => clear(true)}>
-                Сбросить фильтры
+                {tr("Сбросить фильтры")}
               </Button>
             )}
           </div>
           <Toolbar open={extra}>
             <div className="row tools">
-              {pick("Исполнитель", [...staff, "Не назначен"], "Все исполнители")}
+              {pick(
+                "Исполнитель",
+                [...staff, "Не назначен"],
+                "Все исполнители",
+              )}
               {pick("VIP", ["Только VIP", "Без VIP"], "Все VIP-статусы")}
               {pick("SLA", slaRanges, "Все сроки SLA")}
               <Select
@@ -1410,10 +1470,10 @@ function Desk({
           </Toolbar>
           <Toolbar open={!!visibleChecked.length}>
             <div className="row tools">
-              Выбрано {visibleChecked.length}
+              {tr("Выбрано")} {visibleChecked.length}
               {excluded > 0 && (
                 <span className="muted" role="status">
-                  Пропущено из-за самоисключения — {excluded}
+                  {tr("Пропущено из-за самоисключения —")} {excluded}
                 </span>
               )}
               {!!selected.length && (
@@ -1422,7 +1482,7 @@ function Desk({
                     variant="outline"
                     onClick={() => change(selected, staff[role], true)}
                   >
-                    Назначить на себя
+                    {tr("Назначить на себя")}
                   </Button>
                   <ActionMenu
                     label="Сменить статус"
@@ -1445,17 +1505,18 @@ function Desk({
             <Skeleton
               className="skeleton"
               role="status"
-              aria-label="Загрузка данных"
+              aria-label={tr("Загрузка данных")}
             />
           ) : (
             listing()
           )}
           {!page && (
             <footer className="row">
-              Показано {queue.length} из {groups[tab].length}
+              {tr("Показано")} {queue.length} {tr("из")} {groups[tab].length}
               <span className="end row">
                 <Kbd>J</Kbd>
-                <Kbd>K</Kbd> Навигация　<Kbd>Enter</Kbd> Открыть тикет
+                <Kbd>K</Kbd> {tr("Навигация")}
+                <Kbd>Enter</Kbd> {tr("Открыть тикет")}
               </span>
             </footer>
           )}
@@ -1485,7 +1546,7 @@ function Desk({
       type: bonus ? "Бонусные деньги" : "Начисление",
       wallet: bonus ? "bonus" : "cash",
       reason: r ? "Ошибка выплаты" : "",
-      text: r ? "Выигрыш не зачислен по раунду " + r.id + "." : "",
+      text: r ? tr("Выигрыш не зачислен по раунду") + " " + r.id + "." : "",
       x: 10,
       days: 7,
       bonus,
@@ -1498,22 +1559,22 @@ function Desk({
         <div className="row">
           <Button
             variant="outline"
-            title={p.blocked ? "Самоисключение" : ""}
+            title={tr(p.blocked ? "Самоисключение" : "")}
             disabled={p.blocked}
             onClick={() => start(p)}
           >
             <I.Wallet />
-            Корректировка
+            {tr("Корректировка")}
           </Button>
           <Button
             variant="outline"
             className="positive"
-            title={p.blocked ? "Самоисключение" : ""}
+            title={tr(p.blocked ? "Самоисключение" : "")}
             disabled={p.blocked}
             onClick={() => start(p, undefined, true)}
           >
             <I.Gift />
-            Выдать бонус
+            {tr("Выдать бонус")}
           </Button>
         </div>
       </>
@@ -1524,7 +1585,7 @@ function Desk({
       <>
         <div className="player-meta">
           <div>
-            <span>{p.country}</span>
+            <span>{tr(p.country)}</span>
             {p.vip && (
               <span className="player-vip">
                 <I.Crown className="gold" fill="currentColor" />
@@ -1535,34 +1596,36 @@ function Desk({
           <div>
             <span className={p.blocked ? "danger" : "good"}>
               {p.blocked ? <I.LockKeyhole /> : <I.Check />}
-              {p.blocked ? "Заблокирован" : "Активен"}
+              {tr(p.blocked ? "Заблокирован" : "Активен")}
             </span>
             <span className={p.kyc === "Пройден" ? "good" : "warn"}>
               {p.kyc === "Пройден" ? <I.Check /> : <I.Clock3 />}
-              KYC {p.kyc.toLowerCase()}
+              KYC {tr(p.kyc).toLowerCase()}
             </span>
           </div>
         </div>
         <div className="balance">
           <span>
-            Реальный
+            {tr("Реальный")}
             <Amount value={money(p.cash, p)} />
           </span>
           <span>
-            Бонусный
+            {tr("Бонусный")}
             <Amount value={money(p.bonus, p)} />
           </span>
         </div>
         {p.blocked && (
           <Alert variant="destructive" className="alert">
-            Самоисключение до 30.06.2027. Финансовые операции запрещены.
+            {tr("Самоисключение до 30.06.2027. Финансовые операции запрещены.")}
           </Alert>
         )}
         {tickets.some((t) => t.p === p) ? (
           actions(p)
         ) : (
           <p className="muted">
-            У игрока нет тикетов. Для корректировки или бонуса нужен тикет.
+            {tr(
+              "У игрока нет тикетов. Для корректировки или бонуса нужен тикет.",
+            )}
           </p>
         )}
       </>
@@ -1590,7 +1653,13 @@ function Desk({
           className="flat full"
           onClick={() => push("Игрок", p, n)}
         >
-          {n === 4 ? "Ограничения" : n === 5 ? "Связанные тикеты" : sections[n]}
+          {tr(
+            n === 4
+              ? "Ограничения"
+              : n === 5
+                ? "Связанные тикеты"
+                : sections[n],
+          )}
           <I.ChevronRight className="end" />
         </Button>
         {body}
@@ -1610,13 +1679,13 @@ function Desk({
                 }}
               >
                 <I.ArrowLeft />
-                Очередь
+                {tr("Очередь")}
               </Button>
               <code>#{t.id}</code>
               <Button
                 variant="ghost"
                 className="end flat"
-                aria-label="Предыдущий"
+                aria-label={tr("Предыдущий")}
                 disabled={!i}
                 onClick={() => visit(order[i - 1])}
               >
@@ -1625,14 +1694,14 @@ function Desk({
               <Button
                 variant="ghost"
                 className="flat"
-                aria-label="Следующий"
+                aria-label={tr("Следующий")}
                 disabled={i === order.length - 1}
                 onClick={() => visit(order[i + 1])}
               >
                 <I.ChevronRight />
               </Button>
             </div>
-            <h1 tabIndex={-1}>{t.title}</h1>
+            <h1 tabIndex={-1}>{tr(t.title)}</h1>
             <div className="row wraprow">
               {p.blocked ? (
                 <Tag value={statuses[t.s]} />
@@ -1647,9 +1716,9 @@ function Desk({
               )}
               <span className={"priority p" + priorities.indexOf(t.priority)}>
                 <i />
-                {t.priority}
+                {tr(t.priority)}
               </span>
-              <span>{t.cat}</span>
+              <span>{tr(t.cat)}</span>
               {role >= 2 && !p.blocked ? (
                 <Select
                   options={staff}
@@ -1663,14 +1732,14 @@ function Desk({
                 <>
                   <span className="person">
                     <I.UserRound />
-                    {staff[t.a] || "Не назначен"}
+                    {tr(staff[t.a] || "Не назначен")}
                   </span>
                   {!p.blocked && role !== t.a && (
                     <Button
                       variant="outline"
                       onClick={() => change([t], staff[role], true)}
                     >
-                      На себя
+                      {tr("На себя")}
                     </Button>
                   )}
                 </>
@@ -1681,7 +1750,7 @@ function Desk({
           <div
             className="feed"
             role="log"
-            aria-label="Переписка"
+            aria-label={tr("Переписка")}
             ref={(el) => {
               if (el && el.dataset.len !== String(t.feed.length)) {
                 el.scrollTop = el.scrollHeight;
@@ -1692,37 +1761,42 @@ function Desk({
             {t.feed.map((m, i) => (
               <div className={"msg " + m.kind} key={i}>
                 <div className="row">
-                  <b>{m.who}</b>
-                  {m.kind === "note" && "Внутренняя заметка"}
+                  <b>{tr(m.who)}</b>
+                  {m.kind === "note" && tr("Внутренняя заметка")}
                   <time>{m.time}</time>
                 </div>
-                {m.text.split(/(R-\d+|TX-\d+|№\d+)/).map((part, k) => {
-                  let item =
-                    rs.find((r) => r.id === part) ||
-                    tx.find((x) => x.id === part) ||
-                    requests.find((x) => "№" + x.id === part);
-                  return item ? (
-                    <Button
-                      variant="link"
-                      className="link identifier"
-                      key={k}
-                      onClick={() =>
-                        push(
-                          part.startsWith("R")
-                            ? "Раунд"
-                            : part.startsWith("№")
-                              ? "Заявка"
-                              : "Транзакция",
-                          item,
-                        )
-                      }
-                    >
-                      {part}
-                    </Button>
-                  ) : (
-                    referenceText(part)
-                  );
-                })}
+                {(m.kind === "player" || m.kind === "system"
+                  ? tr(m.text)
+                  : m.text
+                )
+                  .split(/(R-\d+|TX-\d+|№\d+)/)
+                  .map((part, k) => {
+                    let item =
+                      rs.find((r) => r.id === part) ||
+                      tx.find((x) => x.id === part) ||
+                      requests.find((x) => "№" + x.id === part);
+                    return item ? (
+                      <Button
+                        variant="link"
+                        className="link identifier"
+                        key={k}
+                        onClick={() =>
+                          push(
+                            part.startsWith("R")
+                              ? "Раунд"
+                              : part.startsWith("№")
+                                ? "Заявка"
+                                : "Транзакция",
+                            item,
+                          )
+                        }
+                      >
+                        {part}
+                      </Button>
+                    ) : (
+                      referenceText(part)
+                    );
+                  })}
               </div>
             ))}
           </div>
@@ -1736,24 +1810,32 @@ function Desk({
                   className={+note === i ? "chosen" : "flat"}
                   onClick={() => N(!!i)}
                 >
-                  {x}
+                  {tr(x)}
                 </Button>
               ))}
             </div>
             <Textarea
-              aria-label={note ? "Внутренняя заметка" : "Ответ игроку"}
+              aria-label={tr(note ? "Внутренняя заметка" : "Ответ игроку")}
               className={note ? "note" : ""}
               value={text}
-              placeholder={
-                note ? "Видно только сотрудникам" : "Enter — отправить, Shift+Enter — новая строка"
-              }
+              placeholder={tr(
+                note
+                  ? "Видно только сотрудникам"
+                  : "Enter — отправить, Shift+Enter — новая строка",
+              )}
               onChange={(e) => write(e.target.value)}
               onKeyDown={(e) => {
                 if (
-                  note || e.key !== "Enter" || e.shiftKey || e.ctrlKey ||
-                  e.altKey || e.metaKey || e.nativeEvent.isComposing ||
+                  note ||
+                  e.key !== "Enter" ||
+                  e.shiftKey ||
+                  e.ctrlKey ||
+                  e.altKey ||
+                  e.metaKey ||
+                  e.nativeEvent.isComposing ||
                   e.nativeEvent.keyCode === 229
-                ) return;
+                )
+                  return;
                 e.preventDefault();
                 if (!e.repeat) submitDraft();
               }}
@@ -1762,7 +1844,7 @@ function Desk({
               <ActionMenu
                 label="Шаблоны"
                 options={templates}
-                on={(v) => write(text + v)}
+                on={(v) => write(text + tr(v))}
               />
               <ActionMenu
                 label="Добавить ссылку"
@@ -1775,7 +1857,7 @@ function Desk({
                 disabled={!text.trim() || busy}
                 onClick={submitDraft}
               >
-                {note ? "Сохранить" : "Отправить"}
+                {tr(note ? "Сохранить" : "Отправить")}
               </Button>
             </div>
           </section>
@@ -1789,19 +1871,21 @@ function Desk({
               className="link"
               onClick={() => push("Игрок", p)}
             >
-              Открыть полную карточку <I.ArrowUpRight />
+              {tr("Открыть полную карточку")} <I.ArrowUpRight />
             </Button>
           </section>
           {block(
             4,
-            p.blocked ? "Самоисключение" : "Лимит депозита · € 2 000 / месяц",
+            tr(
+              p.blocked ? "Самоисключение" : "Лимит депозита · € 2 000 / месяц",
+            ),
           )}
           {block(
             2,
             rs.slice(0, 5).map((r) => (
               <Button
                 variant="ghost"
-                title={r.anomaly || r.status}
+                title={tr(r.anomaly || r.status)}
                 className={"flat full " + (r.anomaly ? "danger" : "")}
                 key={r.id}
                 onClick={() => push("Раунд", r)}
@@ -1809,7 +1893,7 @@ function Desk({
                 {r.anomaly && (
                   <>
                     <I.TriangleAlert />
-                    <span className="sr">{r.anomaly}</span>
+                    <span className="sr">{tr(r.anomaly)}</span>
                   </>
                 )}
                 <span>
@@ -1829,7 +1913,7 @@ function Desk({
                 onClick={() => push("Транзакция", x)}
               >
                 <span>
-                  <span className="identifier">{x.id}</span> · {x.type}
+                  <span className="identifier">{x.id}</span> · {tr(x.type)}
                 </span>
                 <code className="end">{money(x.sum, p)}</code>
               </Button>
@@ -1847,7 +1931,7 @@ function Desk({
                   onClick={() => visit(x)}
                 >
                   <span>
-                    <span className="identifier">#{x.id}</span> {x.title}
+                    <span className="identifier">#{x.id}</span> {tr(x.title)}
                   </span>
                 </Button>
               )),
@@ -1859,12 +1943,12 @@ function Desk({
                 .filter((x) => x.pinned)
                 .map((x, i) => (
                   <p className="pinned-note" key={i}>
-                    <I.Pin aria-label="Закреплено" />
-                    <span>{referenceText(x.text)}</span>
+                    <I.Pin aria-label={tr("Закреплено")} />
+                    <span>{referenceText(tr(x.text))}</span>
                   </p>
                 ))
             ) : (
-              <span className="muted">Нет закреплённых заметок</span>
+              <span className="muted">{tr("Нет закреплённых заметок")}</span>
             ),
           )}
         </aside>
@@ -1908,7 +1992,7 @@ function Desk({
       >
         <Tabs.List
           className="player-tabs"
-          aria-label="Разделы карточки игрока"
+          aria-label={tr("Разделы карточки игрока")}
           activateOnFocus
         >
           {playerTabs.map((label, i) => (
@@ -1916,9 +2000,9 @@ function Desk({
               className="flat"
               key={label}
               value={i}
-              title={sections[i]}
+              title={tr(sections[i])}
             >
-              {label}
+              {tr(label)}
             </Tabs.Tab>
           ))}
         </Tabs.List>
@@ -1932,20 +2016,24 @@ function Desk({
             </>
           ) : n === 4 ? (
             <p className={p.blocked ? "alert" : ""}>
-              {p.blocked
-                ? "Самоисключение до 30.06.2027 · Аккаунт заблокирован"
-                : "Блокировок нет · Лимит депозита € 2 000 / месяц"}
+              {tr(
+                p.blocked
+                  ? "Самоисключение до 30.06.2027 · Аккаунт заблокирован"
+                  : "Блокировок нет · Лимит депозита € 2 000 / месяц",
+              )}
             </p>
           ) : n === 6 ? (
             p.notes.map((x, i) => (
               <div key={i} className="note msg player-note">
-                <span>{referenceText(x.text)}</span>
+                <span>{referenceText(tr(x.text))}</span>
                 <Button
                   variant="ghost"
                   className="flat"
-                  aria-label="Закрепить заметку"
+                  aria-label={tr("Закрепить заметку")}
                   aria-pressed={x.pinned}
-                  title={x.pinned ? "Открепить заметку" : "Закрепить заметку"}
+                  title={tr(
+                    x.pinned ? "Открепить заметку" : "Закрепить заметку",
+                  )}
                   onClick={() =>
                     run(
                       () => {
@@ -2014,14 +2102,14 @@ function Desk({
                   n === 7 ? staff[x.actor] : x.id,
                   <div className="detail">
                     {n === 7
-                      ? referenceText(x.detail)
+                      ? referenceText(tr(x.detail))
                       : n === 5
-                        ? x.title
+                        ? tr(x.title)
                         : n === 2
-                          ? x.game + " " + x.anomaly
+                          ? x.game + " " + tr(x.anomaly)
                           : n === 1
-                            ? x.type
-                            : x.type + " " + x.terms}
+                            ? tr(x.type)
+                            : tr(x.type) + " " + tr(x.terms)}
                   </div>,
                   ...(showAmount
                     ? [
@@ -2064,10 +2152,10 @@ function Desk({
   function reconcile(r: Round) {
     return (
       <p className={difference(r) ? "alert" : "note msg"}>
-        Провайдер · <code>{money(r.win, r.p)}</code>　Кошелёк ·{" "}
+        {tr("Провайдер ·")} <code>{money(r.win, r.p)}</code>　{tr("Кошелёк ·")}{" "}
         <code>{money(r.paid, r.p)}</code>
         <br />
-        Расхождение <code>{money(difference(r), r.p)}</code>
+        {tr("Расхождение")} <code>{money(difference(r), r.p)}</code>
       </p>
     );
   }
@@ -2111,35 +2199,38 @@ function Desk({
         {r.provider} · {p.brand} · {r.time} <Tag value={r.status} />
         <p>
           {p.name}
-          {r.anomaly && " · " + r.anomaly}
+          {r.anomaly && " · " + tr(r.anomaly)}
         </p>
-        <h3>Сверка</h3>
+        <h3>{tr("Сверка")}</h3>
         {reconcile(r)}
         {req ? (
           <Button variant="outline" onClick={() => push("Заявка", req)}>
-            Корректировка №{req.id} · {req.status}
+            {tr("Корректировка №")}
+            {req.id} · {tr(req.status)}
           </Button>
         ) : (
           <Button
             variant="default"
             className="primary"
             disabled={!missing || p.blocked}
-            title={
-              p.blocked ? "Самоисключение" : !missing ? "Нет расхождения" : ""
-            }
+            title={tr(
+              p.blocked ? "Самоисключение" : !missing ? "Нет расхождения" : "",
+            )}
             onClick={() => start(p, r)}
           >
-            Создать корректировку
+            {tr("Создать корректировку")}
           </Button>
         )}
         {!req && (!missing || p.blocked) && (
           <p className="muted">
-            {p.blocked
-              ? "Самоисключение запрещает корректировку."
-              : "Суммы совпадают. Корректировка не требуется."}
+            {tr(
+              p.blocked
+                ? "Самоисключение запрещает корректировку."
+                : "Суммы совпадают. Корректировка не требуется.",
+            )}
           </p>
         )}
-        <h3>Хронология</h3>
+        <h3>{tr("Хронология")}</h3>
         <Table
           values={steps.map((x) => [x.label, x.time, x.amount, x.source])}
           amountColumn={2}
@@ -2151,17 +2242,17 @@ function Desk({
             x.source,
           ])}
         />
-        <h3>Журнал колбэков</h3>
+        <h3>{tr("Журнал колбэков")}</h3>
         {r.callbacks.map((x) => (
           <Collapsible key={x.type}>
             <CollapsibleTrigger>
               <I.ChevronRight />
               <span>
-                {x.type} · {x.time} · HTTP{" "}
+                {tr(x.type)} · {x.time} · HTTP{" "}
                 <span className={x.http === "200" ? "good" : "danger"}>
                   {x.http}
                 </span>{" "}
-                · Повторов {x.retries}
+                {tr("· Повторов")} {x.retries}
               </span>
             </CollapsibleTrigger>
             <CollapsibleContent>
@@ -2188,14 +2279,21 @@ function Desk({
     if (p.blocked) return "Самоисключение. Финансовые операции запрещены.";
     const balance = wallet === "cash" ? p.cash : p.bonus;
     if (type === "Списание" && cents(balance) < cents(amount))
-      return "Недостаточно средств. Доступно " + money(balance, p) + ".";
+      return (
+        tr("Недостаточно средств. Доступно") + " " + money(balance, p) + "."
+      );
     if (!rid) return "";
     const rd = rounds.find((x) => x.id === rid && x.p === p);
     if (!rd || difference(rd) <= 0) return "Нет расхождения по раунду.";
     if (wallet !== "cash" || type !== "Начисление")
       return "Для выплаты по раунду выберите начисление на реальный кошелёк. Для другой операции уберите привязку к раунду.";
     if (amount > difference(rd))
-      return "Остаток к выплате по раунду — " + money(difference(rd), p) + ".";
+      return (
+        tr("Остаток к выплате по раунду —") +
+        " " +
+        money(difference(rd), p) +
+        "."
+      );
     return "";
   }
   function apply(r: Request) {
@@ -2243,13 +2341,14 @@ function Desk({
       ask({
         positive: yes,
         text:
-          (yes ? "Одобрить" : "Отклонить") +
-          " заявку №" +
+          tr(yes ? "Одобрить" : "Отклонить") +
+          " " +
+          tr("заявку №") +
           r.id +
           " · " +
           r.t.p.name +
           " · " +
-          r.type +
+          tr(r.type) +
           " " +
           amount(r) +
           "?",
@@ -2278,23 +2377,26 @@ function Desk({
     return (
       <>
         <h2>
-          <span className="identifier">№{r.id}</span> · {r.type} ·{" "}
+          <span className="identifier">№{r.id}</span> · {tr(r.type)} ·{" "}
           <span className="identifier">{amount(r)}</span>
         </h2>
         <Tag value={label(r)} />
         <p>
           {r.t.p.name} · {r.t.p.brand} · {r.time}
         </p>
-        <p>{r.wallet === "cash" ? "Реальный" : "Бонусный"} кошелёк</p>
         <p>
-          {staff[r.owner]} · {roles[r.owner]}
+          {tr(r.wallet === "cash" ? "Реальный" : "Бонусный")} {tr("кошелёк")}
         </p>
         <p>
-          {r.reason} {r.terms}
+          {tr(staff[r.owner])} · {tr(roles[r.owner])}
+        </p>
+        <p>
+          {tr(r.reason)} {tr(r.terms)}
         </p>
         <Button variant="link" className="link" onClick={() => visit(r.t)}>
           <span>
-            Тикет <span className="identifier">#{r.t.id}</span> · {r.t.title}
+            {tr("Тикет")} <span className="identifier">#{r.t.id}</span> ·{" "}
+            {tr(r.t.title)}
           </span>
         </Button>
         {rd && (
@@ -2312,41 +2414,41 @@ function Desk({
         {r.status === "Ожидает" ? (
           <>
             <label className="decision">
-              Комментарий · обязателен при отклонении
+              {tr("Комментарий · обязателен при отклонении")}
               <Textarea
                 disabled={!!why}
-                placeholder="Объясните решение"
+                placeholder={tr("Объясните решение")}
                 value={comment}
                 onChange={(e) => H(e.target.value)}
               />
             </label>
             {approvalError && (
               <Alert variant="destructive" className="alert">
-                {approvalError}
+                {tr(approvalError)}
               </Alert>
             )}
             <div className="row">
               <Button
                 variant="default"
-                title={approvalError}
+                title={tr(approvalError)}
                 className="primary positive"
                 disabled={!!approvalError}
                 onClick={() => decide(true)}
               >
-                Одобрить
+                {tr("Одобрить")}
               </Button>
               <Button
                 variant="outline"
-                title={why || (!comment.trim() ? "Укажите причину" : "")}
+                title={tr(why || (!comment.trim() ? "Укажите причину" : ""))}
                 disabled={!!why || !comment.trim()}
                 onClick={() => decide(false)}
               >
-                Отклонить
+                {tr("Отклонить")}
               </Button>
             </div>
           </>
         ) : (
-          <p>{r.decision}</p>
+          <p>{tr(r.decision)}</p>
         )}
       </>
     );
@@ -2391,18 +2493,19 @@ function Desk({
       ask({
         positive,
         text:
-          cta +
+          tr(cta) +
           " · " +
-          type +
+          tr(type) +
           " " +
           (fs ? n + " FS" : money(n, p)) +
           " · " +
           p.name +
           " · " +
-          (wallet === "cash" ? "Реальный" : "Бонусный") +
-          " кошелёк · #" +
+          tr(wallet === "cash" ? "Реальный" : "Бонусный") +
+          " " +
+          tr("кошелёк · #") +
           t.id +
-          (terms ? " " + terms : "") +
+          (terms ? " " + tr(terms) : "") +
           "?",
         go: () =>
           run(
@@ -2452,14 +2555,14 @@ function Desk({
         </h2>
         {form.chooseTicket && (
           <label>
-            Тикет
+            {tr("Тикет")}
             <Select
               name="Тикет"
               label="Выберите обращение"
               value={t ? String(t.id) : ""}
               options={choices.map((x) => String(x.id))}
               labels={Object.fromEntries(
-                choices.map((x) => [x.id, "#" + x.id + " · " + x.title]),
+                choices.map((x) => [x.id, "#" + x.id + " · " + tr(x.title)]),
               )}
               on={(id) =>
                 update(
@@ -2472,7 +2575,7 @@ function Desk({
         )}
         <div className="fields">
           <label>
-            {bonus ? "Тип бонуса" : "Направление"}
+            {tr(bonus ? "Тип бонуса" : "Направление")}
             <Select
               name={bonus ? "Тип бонуса" : "Направление"}
               options={
@@ -2487,7 +2590,7 @@ function Desk({
           {!bonus && (
             <>
               <label>
-                Кошелёк
+                {tr("Кошелёк")}
                 <Select
                   name="Кошелёк"
                   options={["Реальный", "Бонусный"]}
@@ -2498,7 +2601,7 @@ function Desk({
                 />
               </label>
               <label>
-                Раунд
+                {tr("Раунд")}
                 <Select
                   searchable
                   name="Раунд"
@@ -2516,15 +2619,16 @@ function Desk({
               className="link"
               onClick={() => push("Заявка", dup)}
             >
-              Уже есть корректировка №{dup.id}
+              {tr("Уже есть корректировка №")}
+              {dup.id}
             </Button>
           )}
           <label>
-            {fs ? "Количество фриспинов" : "Сумма, " + p.unit}
+            {fs ? tr("Количество фриспинов") : tr("Сумма,") + " " + p.unit}
             <Input
               aria-invalid={!!value && !validSum}
               inputMode={fs ? "numeric" : "decimal"}
-              placeholder={fs ? "Например, 20" : "0,00"}
+              placeholder={tr(fs ? "Например, 20" : "0,00")}
               value={value}
               onChange={(e) => update("value", e.target.value)}
             />
@@ -2532,15 +2636,17 @@ function Desk({
         </div>
         {value !== "" && !validSum && (
           <span role="alert" className="danger">
-            {fs
-              ? "Введите целое число от 1 до 1 000 000 000."
-              : "Введите сумму от 0,01 до 1 000 000 000 с точностью до сотых."}
+            {tr(
+              fs
+                ? "Введите целое число от 1 до 1 000 000 000."
+                : "Введите сумму от 0,01 до 1 000 000 000 с точностью до сотых.",
+            )}
           </span>
         )}
         {bonus && (
           <div className="row">
             <label>
-              Вейджер, x
+              {tr("Вейджер, x")}
               <Input
                 type="number"
                 value={x}
@@ -2548,7 +2654,7 @@ function Desk({
               />
             </label>
             <label>
-              Срок, дней
+              {tr("Срок, дней")}
               <Input
                 type="number"
                 value={days}
@@ -2560,11 +2666,11 @@ function Desk({
         {bonus &&
           (!(x >= 0 && x !== "") || !(days > 0 && Number.isInteger(+days))) && (
             <span className="danger" role="alert">
-              Укажите неотрицательный вейджер и целое число дней от 1.
+              {tr("Укажите неотрицательный вейджер и целое число дней от 1.")}
             </span>
           )}
         <label>
-          Причина
+          {tr("Причина")}
           <Select
             name="Причина"
             label="Выберите причину"
@@ -2580,19 +2686,24 @@ function Desk({
           />
         </label>
         <label>
-          Комментарий {bonus ? "(необязательно)" : "· минимум 20 символов"}
+          {tr("Комментарий")}{" "}
+          {tr(bonus ? "(необязательно)" : "· минимум 20 символов")}
           <Textarea
             value={text}
-            placeholder={bonus ? "Комментарий" : "Комментарий от 20 символов"}
+            placeholder={tr(
+              bonus ? "Комментарий" : "Комментарий от 20 символов",
+            )}
             onChange={(e) => update("text", e.target.value)}
           />
         </label>
         {!bonus && text.trim().length < 20 && (
-          <small>Осталось ввести символов — {20 - text.trim().length}</small>
+          <small>
+            {tr("Осталось ввести символов —")} {20 - text.trim().length}
+          </small>
         )}
         <div className="preview" aria-live="polite">
           <b>
-            {wallet === "cash" ? "Реальный" : "Бонусный"} баланс ·{" "}
+            {tr(wallet === "cash" ? "Реальный" : "Бонусный")} {tr("баланс ·")}{" "}
             <span className="identifier">
               {money(before, p)}
               {validSum && !fs && !error && " → " + money(after, p)}
@@ -2600,20 +2711,24 @@ function Desk({
           </b>
           {error && (
             <span className="danger" role="alert">
-              {error}
+              {tr(error)}
             </span>
           )}
-          {fs && "Для расчёта порога 1 FS = € 1"}
+          {fs && tr("Для расчёта порога 1 FS = € 1")}
           <p>
             {!validSum
-              ? "Укажите " +
-                (fs ? "количество фриспинов" : "сумму") +
-                ", чтобы проверить условия апрува."
+              ? tr(
+                  fs
+                    ? "Укажите количество фриспинов, чтобы проверить условия апрува."
+                    : "Укажите сумму, чтобы проверить условия апрува.",
+                )
               : error
                 ? ""
                 : direct
-                  ? "Будет применено сразу"
-                  : "Потребуется апрув · " + (n > 1000 ? "Head" : "Тимлид")}
+                  ? tr("Будет применено сразу")
+                  : tr("Потребуется апрув ·") +
+                    " " +
+                    (n > 1000 ? "Head" : tr("Тимлид"))}
           </p>
         </div>
         <Button
@@ -2622,7 +2737,7 @@ function Desk({
           disabled={!!invalid}
           onClick={submit}
         >
-          {cta}
+          {tr(cta)}
         </Button>
       </div>
     );
@@ -2639,12 +2754,14 @@ function Desk({
         return (
           <>
             <h2>
-              <span className="identifier">{x.id}</span> · {x.type}
+              <span className="identifier">{x.id}</span> · {tr(x.type)}
             </h2>
-            <code>{money(x.sum, x.p)}</code> · {x.method} ·{" "}
+            <code>{money(x.sum, x.p)}</code> · {tr(x.method)} ·{" "}
             <code>EXT-{x.id}</code>
-            <h3>Хронология</h3>
-            <p>{x.time} · Создана</p>
+            <h3>{tr("Хронология")}</h3>
+            <p>
+              {x.time} {tr("· Создана")}
+            </p>
             {x.time} · <Tag value={x.status} />
           </>
         );
@@ -2666,7 +2783,7 @@ function Desk({
   }, [popup]);
   const results = [
     ...tickets.map((t) => ({
-      title: "#" + t.id + " " + t.title,
+      title: "#" + t.id + " " + tr(t.title),
       go: () => visit(t),
     })),
     ...people.map((p) => ({
@@ -2680,16 +2797,16 @@ function Desk({
     ...db.tx
       .filter((x) => visible(x.p))
       .map((x) => ({
-        title: x.id + " " + x.type,
+        title: x.id + " " + tr(x.type),
         go: () => push("Транзакция", x),
       })),
   ].filter((x) => match(x.title, query));
   const notice = toast && (
     <div role="status" className="toast" data-timed={!retry.current}>
-      {toast}
+      {tr(toast)}
       {retry.current && (
         <Button variant="outline" onClick={() => retry.current?.()}>
-          Повторить
+          {tr("Повторить")}
         </Button>
       )}
     </div>
@@ -2706,7 +2823,7 @@ function Desk({
       className={dark ? "app dark" : "app"}
       style={{ "--brand": color } as React.CSSProperties}
     >
-      <nav aria-label="Разделы">
+      <nav aria-label={tr("Разделы")}>
         <div className="logo">
           <svg
             width="32"
@@ -2735,7 +2852,7 @@ function Desk({
             <Button
               variant="outline"
               key={x}
-              title={i === 3 && role < 2 ? "Доступно тимлиду и Head" : x}
+              title={tr(i === 3 && role < 2 ? "Доступно тимлиду и Head" : x)}
               data-upcoming={i === 4}
               aria-current={page === i ? "page" : undefined}
               disabled={i === 4 || (i === 3 && role < 2)}
@@ -2743,39 +2860,54 @@ function Desk({
               className={page === i ? "current" : ""}
             >
               <Icon />
-              <span>{x}</span>
+              <span>{tr(x)}</span>
               {(i === 0 || i === 3 || i === 4) && (
-                <b>{i === 0 ? tickets.length : i === 3 ? count : "Скоро"}</b>
+                <b>
+                  {i === 0 ? tickets.length : i === 3 ? count : tr("Скоро")}
+                </b>
               )}
             </Button>
           );
         })}
         <Button variant="ghost" className="flat" onClick={() => P(guideTitle)}>
-          <I.ListChecks />{guideTitle}
-          <b>{guide.done.length}/{tasks.length}</b>
+          <I.ListChecks />
+          {tr(guideTitle)}
+          <b>
+            {guide.done.length}/{tasks.length}
+          </b>
         </Button>
-        <section className="shift" aria-label="Моя смена">
+        <section className="shift" aria-label={tr("Моя смена")}>
           <div className="shift-header">
-            <div>Моя смена<time>{duration}</time></div>
+            <div>
+              {tr("Моя смена")}
+              <time>{duration}</time>
+            </div>
             <Button
               variant="ghost"
               size="icon"
-              title="Поставить на паузу"
-              aria-label="Поставить на паузу"
+              title={tr("Поставить на паузу")}
+              aria-label={tr("Поставить на паузу")}
               onClick={() => checkpoint(true)}
             >
               <I.Pause fill="currentColor" aria-hidden="true" />
             </Button>
           </div>
-          <div>Решено тикетов<strong>{resolved}</strong></div>
-          <div>Ответов игрокам<strong>{replies}</strong></div>
+          <div>
+            {tr("Решено тикетов")}
+            <strong>{resolved}</strong>
+          </div>
+          <div>
+            {tr("Ответов игрокам")}
+            <strong>{replies}</strong>
+          </div>
         </section>
       </nav>
       <div className="body">
         {storageFailed && (
           <div role="alert" className="alert">
-            Браузер не смог сохранить изменения. Проверьте доступ к локальному
-            хранилищу и свободное место.
+            {tr(
+              "Браузер не смог сохранить изменения. Проверьте доступ к локальному хранилищу и свободное место.",
+            )}
           </div>
         )}
         <header className="row">
@@ -2789,26 +2921,27 @@ function Desk({
           <Button
             variant="outline"
             className="global"
-            title="Глобальный поиск"
+            title={tr("Глобальный поиск")}
             aria-keyshortcuts="Control+k Meta+k"
             onClick={lookup}
           >
             <I.Search />
-            <span>Глобальный поиск</span>
+            <span>{tr("Глобальный поиск")}</span>
             <Kbd aria-hidden="true" className="end">
               Ctrl K
             </Kbd>
           </Button>
+          <LanguageSwitch />
           <ThemeButton dark={dark} toggle={toggle} />
           <Button
             variant="ghost"
             className="flat"
             aria-label={
               notificationCount
-                ? "Уведомления · новых " + notificationCount
-                : "Уведомления"
+                ? tr("Уведомления · новых") + " " + notificationCount
+                : tr("Уведомления")
             }
-            title={"Новых уведомлений — " + notificationCount}
+            title={tr("Новых уведомлений —") + " " + notificationCount}
             onClick={() => {
               if (!seen.includes(role)) setSeen([...seen, role]);
               P("Уведомления");
@@ -2823,8 +2956,8 @@ function Desk({
             <Button
               variant="ghost"
               className="flat"
-              aria-label="Сбросить демо"
-              title="Сбросить демо"
+              aria-label={tr("Сбросить демо")}
+              title={tr("Сбросить демо")}
               onClick={() =>
                 ask({
                   text: "Сбросить демо и удалить изменения?",
@@ -2833,13 +2966,13 @@ function Desk({
               }
             >
               <I.RotateCcw />
-              <span>Сбросить демо</span>
+              <span>{tr("Сбросить демо")}</span>
             </Button>
             <Button
               className="flat"
               variant="ghost"
-              title="Параметры демо"
-              aria-label="Параметры демо"
+              title={tr("Параметры демо")}
+              aria-label={tr("Параметры демо")}
               aria-expanded={showTools}
               aria-controls="demo-tools"
               onClick={() => setTools(!showTools)}
@@ -2864,8 +2997,8 @@ function Desk({
             }}
           >
             <div>
-              {staff[role]}
-              <small>{roles[role]}</small>
+              {tr(staff[role])}
+              <small>{tr(roles[role])}</small>
             </div>
           </ActionMenu>
         </header>
@@ -2874,9 +3007,9 @@ function Desk({
             className="row demo-tools"
             id="demo-tools"
             role="region"
-            aria-label="Параметры демо"
+            aria-label={tr("Параметры демо")}
           >
-            <h3>Акцентный цвет</h3>
+            <h3>{tr("Акцентный цвет")}</h3>
             <div className="row">
               {["#ff681c", "#64a6ff", "#b599ff", "#36cba0", "#ff89b8"].map(
                 (x, i) => (
@@ -2885,15 +3018,15 @@ function Desk({
                     className="swatch"
                     key={x}
                     aria-pressed={color === x}
-                    aria-label={
+                    aria-label={tr(
                       [
                         "Оранжевый",
                         "Голубой",
                         "Фиолетовый",
                         "Мятный",
                         "Розовый",
-                      ][i]
-                    }
+                      ][i],
+                    )}
                     style={{ background: x, color: "black" }}
                     onClick={() => setPalette({ ...palette, [brand]: x })}
                   >
@@ -2904,16 +3037,22 @@ function Desk({
             </div>
             <label className="row failure">
               <Switch
-                aria-label="Ошибка следующего действия"
+                aria-label={tr("Ошибка следующего действия")}
                 checked={fail}
                 onCheckedChange={Fail}
               />{" "}
-              Ошибка следующего действия
+              {tr("Ошибка следующего действия")}
             </label>
           </div>
         )}
-        {(guide.view === "active" || (guide.view === "welcome" && !page && !ticket)) && (
-          <GuideBar guide={guide} update={setGuide} role={role} open={() => P(guideTitle)} />
+        {(guide.view === "active" ||
+          (guide.view === "welcome" && !page && !ticket)) && (
+          <GuideBar
+            guide={guide}
+            update={setGuide}
+            role={role}
+            open={() => P(guideTitle)}
+          />
         )}
         {ticket ? workspace(ticket) : listPage()}
       </div>
@@ -2936,7 +3075,7 @@ function Desk({
             <>
               <Input
                 autoFocus
-                aria-label="Глобальный поиск"
+                aria-label={tr("Глобальный поиск")}
                 onKeyDown={(e) => {
                   if (
                     e.key === "Enter" &&
@@ -2950,22 +3089,26 @@ function Desk({
                   }
                 }}
                 className="full"
-                placeholder="ID, телефон, email или № тикета"
+                placeholder={tr("ID, телефон, email или № тикета")}
                 value={query}
                 onChange={(e) => Q(e.target.value)}
               />
               <p role="status" className="muted">
                 {results.length > resultLimit
-                  ? `Показано ${resultLimit} из ${results.length} · Уточните запрос`
+                  ? `${tr("Показано")} ${resultLimit} ${tr("из")} ${results.length} · ${tr("Уточните запрос")}`
                   : results.length
-                    ? "Найдено " + results.length
-                    : "Совпадений нет. Проверьте номер или выберите другой бренд."}
+                    ? tr("Найдено") + " " + results.length
+                    : tr(
+                        "Совпадений нет. Проверьте номер или выберите другой бренд.",
+                      )}
               </p>
               {results.slice(0, resultLimit).map((x, index) => (
                 <Button
                   variant="ghost"
                   key={x.title}
-                  className={query ? "flat full result" : "flat full result suggestion"}
+                  className={
+                    query ? "flat full result" : "flat full result suggestion"
+                  }
                   style={{ animationDelay: `${index * 30}ms` }}
                   onClick={x.go}
                 >
@@ -2984,15 +3127,15 @@ function Desk({
                     visit(r.t);
                   }}
                 >
-                  №{r.id} · {r.status} · #{r.t.id}
+                  №{r.id} · {tr(r.status)} · #{r.t.id}
                 </Button>
               ))}
               {updates.map(({ icon: Icon, title, body }) => (
                 <div className="news" key={title}>
                   <Icon />
                   <div>
-                    <b>{title}</b>
-                    <p>{body}</p>
+                    <b>{tr(title)}</b>
+                    <p>{tr(body)}</p>
                   </div>
                 </div>
               ))}
@@ -3003,29 +3146,29 @@ function Desk({
       {confirm && (
         <ActionDialog
           title="Подтверждение"
-          message={referenceText(confirm.text)}
+          message={referenceText(tr(confirm.text))}
           close={() => ask(null)}
         >
-            <Button
-              variant="outline"
-              onClick={(e) =>
-                e.currentTarget
-                  .closest("dialog")
-                  ?.dispatchEvent(new Event("cancel", { cancelable: true }))
-              }
-            >
-              Отмена
-            </Button>
-            <Button
-              variant="default"
-              className={confirm.positive ? "primary positive" : "primary"}
-              onClick={() => {
-                ask(null);
-                confirm.go();
-              }}
-            >
-              Подтвердить
-            </Button>
+          <Button
+            variant="outline"
+            onClick={(e) =>
+              e.currentTarget
+                .closest("dialog")
+                ?.dispatchEvent(new Event("cancel", { cancelable: true }))
+            }
+          >
+            {tr("Отмена")}
+          </Button>
+          <Button
+            variant="default"
+            className={confirm.positive ? "primary positive" : "primary"}
+            onClick={() => {
+              ask(null);
+              confirm.go();
+            }}
+          >
+            {tr("Подтвердить")}
+          </Button>
         </ActionDialog>
       )}
       {busy && (
@@ -3036,11 +3179,12 @@ function Desk({
       {shift.paused && (
         <ActionDialog
           title="Смена на паузе"
-          message="Рабочее время остановлено. Сроки SLA продолжают идти."
+          message={tr("Рабочее время остановлено. Сроки SLA продолжают идти.")}
           close={() => checkpoint(false)}
         >
           <Button className="primary" onClick={() => checkpoint(false)}>
-            <I.Play />Продолжить работу
+            <I.Play />
+            {tr("Продолжить работу")}
           </Button>
         </ActionDialog>
       )}
@@ -3050,6 +3194,8 @@ function Desk({
 }
 createRoot(document.getElementById("root")!).render(
   <TooltipProvider delay={480}>
-    <App />
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>
   </TooltipProvider>,
 );

@@ -1,3 +1,4 @@
+import { useTranslate } from "@/language";
 import { useCallback, useState, type ReactNode } from "react";
 import { Select as S } from "@base-ui/react/select";
 import { Combobox as C } from "@base-ui/react/combobox";
@@ -43,17 +44,18 @@ export function Select({
   labels = {},
   positiveOption,
 }: Props) {
+  const tr = useTranslate();
   const { ref, container } = usePortal();
   const items = label ? ["", ...options] : options;
-  const display = (x: string) => (x ? (labels[x] ?? x) : label);
+  const display = (x: string) => tr(x ? (labels[x] ?? x) : label);
   const trigger = {
     ref,
     disabled,
     className: "drop-trigger",
     "aria-label":
       searchable && value
-        ? (name || label) + " · " + display(value)
-        : name || label || value,
+        ? tr(name || label) + " · " + display(value)
+        : tr(name || label || value),
     "data-value": value,
   };
   const content = (
@@ -77,15 +79,17 @@ export function Select({
         <C.Trigger {...trigger}>{content}</C.Trigger>
         <C.Portal container={container}>
           <C.Positioner {...placement}>
-            <C.Popup aria-label={name || label} className="drop-popup">
+            <C.Popup aria-label={tr(name || label)} className="drop-popup">
               <div className="drop-search">
                 <Search />
                 <C.Input
-                  placeholder="Поиск…"
-                  aria-label={`Поиск · ${name || label}`}
+                  placeholder={tr("Поиск…")}
+                  aria-label={tr("Поиск ·") + " " + tr(name || label)}
                 />
               </div>
-              <C.Empty className="drop-empty">Ничего не найдено</C.Empty>
+              <C.Empty className="drop-empty">
+                {tr("Ничего не найдено")}
+              </C.Empty>
               <C.List className="drop-list">
                 {(x: string) => (
                   <C.Item key={x} value={x} className="drop-item">
@@ -108,7 +112,7 @@ export function Select({
         <S.Positioner
           {...placement}
           role="region"
-          aria-label={name || label}
+          aria-label={tr(name || label)}
           alignItemWithTrigger={false}
         >
           <S.Popup className="drop-popup">
@@ -118,7 +122,9 @@ export function Select({
                   key={x}
                   value={x}
                   label={display(x)}
-                    className={x === positiveOption ? "drop-item positive" : "drop-item"}
+                  className={
+                    x === positiveOption ? "drop-item positive" : "drop-item"
+                  }
                 >
                   <S.ItemText>{display(x)}</S.ItemText>
                   <S.ItemIndicator>
@@ -136,31 +142,32 @@ export function Select({
 
 export function ActionMenu({
   options,
-  label,
+  label = "",
   on,
   value,
   children,
   onLogout,
   positiveOption,
 }: Props & { children?: ReactNode; onLogout?: () => void }) {
+  const tr = useTranslate();
   const { ref, container } = usePortal();
   return (
     <Menu.Root>
       <Menu.Trigger
         ref={ref}
-        aria-label={children ? undefined : label}
+        aria-label={children ? undefined : tr(label)}
 
         disabled={!options.length}
         className={children ? "person user" : "drop-trigger"}
       >
-        {children || label}
+        {children || tr(label)}
         <ChevronDown />
       </Menu.Trigger>
       <Menu.Portal container={container}>
         <Menu.Positioner
           {...placement}
           role="region"
-          aria-label={label}
+          aria-label={tr(label)}
           align={children ? "end" : "start"}
         >
           <Menu.Popup className="drop-popup drop-list">
@@ -173,7 +180,7 @@ export function ActionMenu({
                     value={x}
                     className="drop-item"
                   >
-                    {x}
+                    {tr(x)}
                     <Menu.RadioItemIndicator>
                       <Check />
                     </Menu.RadioItemIndicator>
@@ -182,8 +189,14 @@ export function ActionMenu({
               </Menu.RadioGroup>
             ) : (
               options.map((x) => (
-                <Menu.Item key={x} className={x === positiveOption ? "drop-item positive" : "drop-item"} onClick={() => on(x)}>
-                  {x}
+                <Menu.Item
+                  key={x}
+                  className={
+                    x === positiveOption ? "drop-item positive" : "drop-item"
+                  }
+                  onClick={() => on(x)}
+                >
+                  {tr(x)}
                 </Menu.Item>
               ))
             )}
@@ -191,7 +204,7 @@ export function ActionMenu({
               <>
                 <Menu.Separator className="my-1 border-t border-border" />
                 <Menu.Item className="drop-item" onClick={onLogout}>
-                  Выйти <LogOut />
+                  {tr("Выйти")} <LogOut />
                 </Menu.Item>
               </>
             )}
