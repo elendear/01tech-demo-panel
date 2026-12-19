@@ -9,6 +9,7 @@ import {
   type Panel,
 } from "./storage";
 import { Checkbox } from "@/components/ui/checkbox";
+import { GuideBar, GuidePanel, guideTitle, initialGuide, tasks } from "./guide";
 import { Tabs } from "@base-ui/react/tabs";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -355,7 +356,7 @@ function Modal({
       ref={ref}
       aria-label={title}
       className={small ? "small" : ""}
-      data-instant={title === "Поиск" || pending}
+      data-instant={title === "Поиск" || title === guideTitle || pending}
       onCancel={(e) => {
         e.preventDefault();
         dismiss();
@@ -493,6 +494,7 @@ function Desk({
   logout: () => void;
 }) {
   const [saved] = state(loadDesk);
+  const [guide, setGuide] = state(saved?.guide ?? initialGuide);
   const [startedAt] = state(() => saved?.startedAt ?? Date.now());
   const elapsed = () =>
     Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
@@ -707,6 +709,7 @@ function Desk({
       !saveDesk({
         db,
         startedAt,
+        guide,
         shift,
         anchor: anchor.current,
         page,
@@ -738,6 +741,7 @@ function Desk({
   }, [
     db,
     startedAt,
+    guide,
     shift,
     page,
     ticket,
@@ -1572,6 +1576,13 @@ function Desk({
       write = (v) => D({ ...draft, [key]: v }),
       rs = rounds.filter((r) => r.p === p),
       tx = db.tx.filter((x) => x.p === p);
+    function submitDraft() {
+      if (!text.trim()) return;
+      run(() => {
+        record(t, note ? "Заметка" : "Ответ", text, note ? "note" : "reply");
+        write("");
+      });
+    }
     const block = (n, body) => (
       <section>
         <Button
@@ -1579,7 +1590,7 @@ function Desk({
           className="flat full"
           onClick={() => push("Игрок", p, n)}
         >
-          {n === 4 ? "Ограничения" : sections[n]}
+          {n === 4 ? "Ограничения" : n === 5 ? "Связанные тикеты" : sections[n]}
           <I.ChevronRight className="end" />
         </Button>
         {body}
@@ -1734,9 +1745,18 @@ function Desk({
               className={note ? "note" : ""}
               value={text}
               placeholder={
-                note ? "Видно только сотрудникам" : "Напишите ответ…"
+                note ? "Видно только сотрудникам" : "Enter — отправить, Shift+Enter — новая строка"
               }
               onChange={(e) => write(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  note || e.key !== "Enter" || e.shiftKey || e.ctrlKey ||
+                  e.altKey || e.metaKey || e.nativeEvent.isComposing ||
+                  e.nativeEvent.keyCode === 229
+                ) return;
+                e.preventDefault();
+                if (!e.repeat) submitDraft();
+              }}
             />
             <div className="row">
               <ActionMenu
@@ -1752,20 +1772,9 @@ function Desk({
               <Button
                 variant="default"
                 className={note ? "primary positive end" : "primary end"}
-                disabled={!text.trim()}
-                onClick={() =>
-                  run(() => {
-                    record(
-                      t,
-                      note ? "Заметка" : "Ответ",
-                      text,
-                      note ? "note" : "reply",
-                    );
-                    write("");
-                  })
-                }
+                disabled={!text.trim() || busy}
+                onClick={submitDraft}
               >
-                <I.Send />
                 {note ? "Сохранить" : "Отправить"}
               </Button>
             </div>
@@ -2741,6 +2750,10 @@ function Desk({
             </Button>
           );
         })}
+        <Button variant="ghost" className="flat" onClick={() => P(guideTitle)}>
+          <I.ListChecks />{guideTitle}
+          <b>{guide.done.length}/{tasks.length}</b>
+        </Button>
         <section className="shift" aria-label="Моя смена">
           <div className="shift-header">
             <div>Моя смена<time>{duration}</time></div>
@@ -2899,6 +2912,9 @@ function Desk({
             </label>
           </div>
         )}
+        {(guide.view === "active" || (guide.view === "welcome" && !page && !ticket)) && (
+          <GuideBar guide={guide} update={setGuide} role={role} open={() => P(guideTitle)} />
+        )}
         {ticket ? workspace(ticket) : listPage()}
       </div>
       {stack.map((p, i) => (
@@ -2913,8 +2929,10 @@ function Desk({
         </Modal>
       ))}
       {popup && (
-        <Modal small title={popup} close={() => P("")}>
-          {popup === "Поиск" ? (
+        <Modal small={popup !== guideTitle} title={popup} close={() => P("")}>
+          {popup === guideTitle ? (
+            <GuidePanel guide={guide} update={setGuide} close={() => P("")} />
+          ) : popup === "Поиск" ? (
             <>
               <Input
                 autoFocus

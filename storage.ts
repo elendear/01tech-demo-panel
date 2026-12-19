@@ -1,4 +1,5 @@
 import type { Data, Ticket } from "./data";
+import type { Guide } from "./guide";
 
 export type Sort = { column: number; direction: 1 | -1 };
 export type Panel = { kind: string; item: any; tab?: number };
@@ -6,6 +7,7 @@ export type Panel = { kind: string; item: any; tab?: number };
 export interface Snapshot {
   db: Data;
   startedAt: number;
+  guide?: Guide;
   shift?: { seconds: number[]; since: number; paused: boolean };
   page: number;
   ticket: Ticket | null;
