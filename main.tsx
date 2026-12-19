@@ -10,7 +10,17 @@ import {
   type Panel,
 } from "./storage";
 import { Checkbox } from "@/components/ui/checkbox";
-import { GuideBar, GuidePanel, guideTitle, initialGuide, tasks } from "./guide";
+import {
+  GuideBar,
+  GuidePanel,
+  guideTitle,
+  initialGuide,
+  tasks,
+  completeTask,
+  completionMs,
+  nextTask,
+  type GuideAction,
+} from "./guide";
 import { Tabs } from "@base-ui/react/tabs";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -336,6 +346,7 @@ function Modal({
 }) {
   const tr = useTranslate();
   const ref = useRef<HTMLDialogElement>(null);
+  const backdropPress = useRef(false);
   const pending = title === "Выполняем действие…";
   async function dismiss() {
     const el = ref.current!;
@@ -367,8 +378,15 @@ function Modal({
         e.preventDefault();
         dismiss();
       }}
+      onPointerDownCapture={(e) => {
+        backdropPress.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === ref.current && !e.currentTarget.dataset.closing)
+        if (
+          backdropPress.current &&
+          e.target === e.currentTarget &&
+          !e.currentTarget.dataset.closing
+        )
           dismiss();
       }}
     >
@@ -553,6 +571,29 @@ function Desk({
     [loading, L] = state(true);
 
   const retry = useRef<null | (() => void)>(null);
+  function checkTask(action: GuideAction) {
+    const task = tasks[guide.index];
+    if (guide.view !== "active" || guide.completedAt || role !== task.role)
+      return;
+    if (task.matches(action)) {
+      const completed = completeTask(guide);
+      setGuide((current) => (current === guide ? completed : current));
+    }
+  }
+  useEffect(() => {
+    if (!guide.completedAt) return;
+    // Reloading during the acknowledgement should not repeat the action.
+    const remaining = Math.max(
+      0,
+      guide.completedAt + completionMs - Date.now(),
+    );
+    const timer = setTimeout(() => {
+      const following = nextTask(guide);
+      setGuide(following);
+      if (following.view === "hidden" && !popup && !stack.length) P(guideTitle);
+    }, remaining);
+    return () => clearTimeout(timer);
+  }, [guide, popup, stack]);
   useEffect(() => {
     const sync = () => tick(elapsed());
     const timer = setInterval(sync, 1000);
@@ -948,16 +989,31 @@ function Desk({
     });
     t.p.notes.unshift({ text: action + " · " + message, pinned: false });
   }
-  function change(list: Ticket[], v: string, assign = false) {
+  function change(list: Ticket[], v: string, assign = false, bulk = false) {
     run(() => {
+      const available = assign
+        ? db.tickets.filter((t) => t.a < 0 && !t.p.blocked && t.s !== 4)
+        : [];
       list.forEach((t) => {
         if (t.p.blocked) return;
         if (assign) t.a = staff.indexOf(v);
         else t.s = statuses.indexOf(v);
         record(t, assign ? "Исполнитель" : "Статус", v || "Не назначен");
       });
+      if (assign)
+        checkTask({
+          kind: "assign",
+          tickets: list,
+          available,
+          assignee: staff.indexOf(v),
+          bulk,
+        });
       resetSelection();
     });
+  }
+  function openAudit(entry: Data["audit"][number]) {
+    checkTask({ kind: "audit", entry, audit: db.audit });
+    visit(entry.t);
   }
   function sla(t: Ticket) {
     let n = t.sla - clock,
@@ -1277,7 +1333,7 @@ function Desk({
           ...(showAmount ? [l.operation ? amount(l.operation) : "—"] : []),
           l.t.p.brand,
         ])}
-        open={(i) => visit(list[i].t)}
+        open={(i) => openAudit(list[i])}
       />
     );
   }
@@ -1480,7 +1536,7 @@ function Desk({
                 <>
                   <Button
                     variant="outline"
-                    onClick={() => change(selected, staff[role], true)}
+                    onClick={() => change(selected, staff[role], true, true)}
                   >
                     {tr("Назначить на себя")}
                   </Button>
@@ -1494,7 +1550,7 @@ function Desk({
                     <ActionMenu
                       label="Назначить"
                       options={staff}
-                      on={(v) => v && change(selected, v, true)}
+                      on={(v) => v && change(selected, v, true, true)}
                     />
                   )}
                 </>
@@ -1643,6 +1699,7 @@ function Desk({
       if (!text.trim()) return;
       run(() => {
         record(t, note ? "Заметка" : "Ответ", text, note ? "note" : "reply");
+        if (!note) checkTask({ kind: "reply", ticket: t });
         write("");
       });
     }
@@ -2125,12 +2182,14 @@ function Desk({
                   n === 7 ? get(x) : <Tag value={get(x)} />,
                 ])}
                 open={(i) =>
-                  n === 5 || n === 7
-                    ? visit(list[i].t || list[i])
-                    : push(
-                        n === 1 ? "Транзакция" : n === 2 ? "Раунд" : "Заявка",
-                        list[i],
-                      )
+                  n === 7
+                    ? openAudit(list[i])
+                    : n === 5
+                      ? visit(list[i])
+                      : push(
+                          n === 1 ? "Транзакция" : n === 2 ? "Раунд" : "Заявка",
+                          list[i],
+                        )
                 }
               />
             </>
@@ -2369,6 +2428,7 @@ function Desk({
                 request: r,
                 description: "№" + r.id + (comment ? " · " + comment : ""),
               });
+              checkTask({ kind: yes ? "approve" : "reject", request: r });
               S([]);
             },
             "Заявка №" + r.id + " обработана",
@@ -2540,6 +2600,7 @@ function Desk({
                 request: r,
                 description: "№" + r.id + " · " + type + " · " + r.reason,
               });
+              if (!direct) checkTask({ kind: "submit", request: r });
               S([]);
             },
             direct ? "Операция выполнена" : "Заявка отправлена на апрув",

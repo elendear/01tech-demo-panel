@@ -442,6 +442,7 @@ export const english: Record<string, string> = {
   Дальше: "Next",
   "Снять отметку": "Unmark",
   Готово: "Done",
+  "Задание выполнено": "Task complete",
   "Свернуть задание": "Collapse task",
   "Отзыв скопирован": "Feedback copied",
   "Выделите текст отзыва и скопируйте вручную.":

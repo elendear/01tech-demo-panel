@@ -116,13 +116,10 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .drop-popup {
-    transition:
-      opacity var(--quick),
-      scale var(--quick);
+    transition: opacity var(--quick);
   }
   .drop-popup:is([data-starting-style], [data-ending-style]) {
     opacity: 0;
-    scale: 0.98;
   }
   .drop-trigger > svg,
   .user > svg {

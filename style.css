@@ -566,7 +566,8 @@ aside h2 {
 }
 dialog {
   --surface: #fff;
-  overflow: hidden;
+  /* Only the inner scroll area should move when a field receives focus. */
+  overflow: clip;
   background: var(--surface);
   color: var(--ink);
   width: 590px;
@@ -1925,7 +1926,7 @@ nav .shift button {
 @media (prefers-reduced-motion: no-preference) {
   .language-switch span { animation: language-in 150ms ease-out; }
   @keyframes language-in {
-    from { opacity: .35; transform: translateY(2px); }
+    from { transform: translateY(2px); }
   }
 }
 header .global { min-width: 36px; flex-shrink: 1; }

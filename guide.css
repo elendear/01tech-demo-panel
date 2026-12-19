@@ -4,9 +4,73 @@
   align-items: center;
   gap: 16px;
   padding: 14px clamp(16px, 1.5vw, 26px);
-  background: color-mix(in srgb, var(--brand) 5%, var(--surface));
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: color-mix(in srgb, var(--brand) 3%, var(--surface));
 }
-.guide-bar .guide-icon,
+.guide-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 -25%;
+  z-index: -1;
+  pointer-events: none;
+  color: var(--brand);
+  background:
+    radial-gradient(ellipse 29% 160% at 24% 0%, currentColor, transparent),
+    radial-gradient(ellipse 24% 145% at 55% 110%, color-mix(in srgb, currentColor 78%, white), transparent),
+    radial-gradient(ellipse 26% 150% at 88% 20%, currentColor, transparent);
+  opacity: 0.1;
+}
+.dark .guide-bar::before {
+  opacity: 0.15;
+}
+.guide-success {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 640;
+}
+.guide-bar[data-success="true"] {
+  background-color: color-mix(in srgb, var(--green) 8%, var(--surface));
+}
+.guide-bar[data-success="true"]::before {
+  color: var(--green);
+}
+.guide-bar[data-success="true"] .guide-position {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 9%, var(--surface));
+}
+.guide-bar[data-success="true"] :is(.guide-copy, .guide-actions) {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-bar, .guide-bar .guide-position {
+    transition: background-color 520ms ease, color 520ms ease;
+  }
+  .guide-bar::before {
+    animation: guide-shimmer 12s ease-in-out infinite alternate;
+    transition: color 520ms ease;
+  }
+  .guide-bar :is(.guide-copy, .guide-actions) {
+    transition: opacity 240ms ease;
+  }
+  .guide-bar[data-success="true"] .guide-success {
+    animation: guide-complete var(--completion-time) ease both;
+  }
+  @keyframes guide-complete {
+    0%, 12%, 100% { opacity: 0; }
+    30%, 84% { opacity: 1; }
+  }
+  @keyframes guide-shimmer {
+    from { transform: translateX(-14%); }
+    to { transform: translateX(14%); }
+  }
+}
 .guide-bar .guide-position {
   display: inline-flex;
   align-items: center;
@@ -19,10 +83,6 @@
   color: var(--link);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-.guide-bar .guide-icon svg {
-  width: 21px;
-  height: 21px;
 }
 .guide-copy {
   flex: 1;
@@ -132,9 +192,6 @@
   }
   .guide-copy {
     flex-basis: 100%;
-  }
-  .guide-bar .guide-icon {
-    display: none;
   }
 }
 @media (min-width: 1200px) and (max-height: 720px) {

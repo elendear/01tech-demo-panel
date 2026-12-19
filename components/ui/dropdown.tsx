@@ -12,7 +12,16 @@ function usePortal() {
   const ref = useCallback((node: HTMLElement | null) => {
     if (node) setContainer(node.closest<HTMLElement>("dialog, .app"));
   }, []);
-  return { ref, container };
+  // Dialogs sit in the top layer. Use viewport coordinates from the first
+  // frame so focusing an option cannot scroll the dialog to an offset popup.
+  const inDialog = container instanceof HTMLDialogElement;
+  const placement = {
+    sideOffset: 5,
+    align: "start",
+    className: "drop-position",
+    positionMethod: inDialog ? "fixed" : "absolute",
+  } as const;
+  return { ref, container, inDialog, placement };
 }
 
 type Props = {
@@ -27,12 +36,6 @@ type Props = {
   positiveOption?: string;
 };
 
-const placement = {
-  sideOffset: 5,
-  align: "start",
-  className: "drop-position",
-} as const;
-
 export function Select({
   options,
   value = "",
@@ -45,7 +48,10 @@ export function Select({
   positiveOption,
 }: Props) {
   const tr = useTranslate();
-  const { ref, container } = usePortal();
+  const { ref, container, inDialog, placement } = usePortal();
+  // A native dialog already isolates its contents. A second backdrop can
+  // intercept pointerup and turn a press on a field into a dialog click.
+  const modal = !inDialog;
   const items = label ? ["", ...options] : options;
   const display = (x: string) => tr(x ? (labels[x] ?? x) : label);
   const trigger = {
@@ -106,7 +112,7 @@ export function Select({
       </C.Root>
     );
   return (
-    <S.Root value={value} onValueChange={change}>
+    <S.Root modal={modal} value={value} onValueChange={change}>
       <S.Trigger {...trigger}>{content}</S.Trigger>
       <S.Portal container={container}>
         <S.Positioner
@@ -150,7 +156,7 @@ export function ActionMenu({
   positiveOption,
 }: Props & { children?: ReactNode; onLogout?: () => void }) {
   const tr = useTranslate();
-  const { ref, container } = usePortal();
+  const { ref, container, placement } = usePortal();
   return (
     <Menu.Root>
       <Menu.Trigger

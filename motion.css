@@ -150,7 +150,8 @@ aside {
   .result.suggestion {
     animation: suggestion-in 150ms ease-out backwards;
   }
-  button:enabled:active:not(nav button, .tabs button, .full, .link, .global) {
+  /* Popup positioning uses the trigger's live bounding box. */
+  button:enabled:active:not(nav button, .tabs button, .full, .link, .global, [aria-haspopup], .drop-trigger) {
     scale: 0.96;
   }
   .theme[aria-pressed="false"] svg:first-child,

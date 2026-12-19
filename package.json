@@ -7,7 +7,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "node login.test.mjs && node test.mjs && node motion.test.mjs && node sort.test.mjs && node queue.test.mjs && node spec.test.mjs && node persistence.test.mjs && node guide.test.mjs && node language.test.mjs",
     "audit:ui": "node audit.mjs",
-    "test:borders": "node border.test.mjs"
+    "test:borders": "node border.test.mjs",
+    "test:fields": "node fields.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

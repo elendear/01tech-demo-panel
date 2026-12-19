@@ -12,7 +12,7 @@ try {
   for (const colorScheme of ["dark", "light"]) {
     const p = await browser.newPage({
       colorScheme,
-      reducedMotion: "reduce",
+      reducedMotion: colorScheme === "dark" ? "no-preference" : "reduce",
       viewport: { width: 1280, height: 768 },
     });
     p.setDefaultTimeout(4000);
@@ -22,6 +22,25 @@ try {
       el("nav button").filter({ hasText: "Задания демо" }).click();
     const bar = el(".guide-bar");
     const panel = el(".guide-panel");
+    const role = (i) => choose(el("header .user"), i);
+    const submit = async (label) => {
+      await click(label);
+      await click("Подтвердить");
+      await el("dialog").first().waitFor({ state: "detached" });
+    };
+    const advance = async (step) => {
+      await bar.getByText("Задание выполнено").waitFor();
+      assert.equal(await bar.getAttribute("data-success"), "true");
+      assert.equal(
+        await el(".guide-success").evaluate(
+          (e) => getComputedStyle(e).animationName,
+        ),
+        colorScheme === "dark" ? "guide-complete" : "none",
+      );
+      if (step === 1) await p.reload();
+      if (step < 7) await bar.getByText(`${step + 1} / 7`).waitFor();
+      else await panel.waitFor();
+    };
     const check = async () => {
       assert.equal(
         await p.evaluate(() => document.body.scrollWidth > innerWidth),
@@ -53,11 +72,25 @@ try {
     await bar.waitFor();
     await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     await check();
-    await click("Готово");
+    await click("#4818");
+    await el('[aria-label="Параметры демо"]').first().click();
+    await el('[aria-label="Ошибка следующего действия"]').click();
+    await el('[aria-label="Параметры демо"]').first().click();
+    await click("На себя");
+    await el(".toast").getByText("Повторить").waitFor();
+    assert.equal(await bar.getAttribute("data-success"), "false");
+    await click("Повторить");
+    await advance(1);
+    await click("Очередь");
     await click("Пропустить");
-    assert.ok(await bar.getByText("Готово").isDisabled());
-    await choose(el("header .user"), 2);
-    await click("Готово");
+    await bar.getByText("Проверка начисления").waitFor();
+    await menu();
+    await el(".guide-list button").nth(1).click();
+    await click("#4821");
+    await el("aside button").filter({ hasText: "R-884261" }).click();
+    await click("Создать корректировку");
+    await submit("Отправить на апрув");
+    await advance(2);
     await el('[aria-label="Свернуть задание"]').click();
     await menu();
     await panel.locator("textarea").fill("Тестовый отзыв");
@@ -70,12 +103,42 @@ try {
     assert.match(await panel.innerText(), /Выполнено 2 из 7/);
     await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     await check();
-    await el(".guide-list button").nth(1).click();
-    for (const role of [1, 1, 3, 2, 3]) {
-      await choose(el("header .user"), role);
-      await click("Готово");
-    }
-    await panel.waitFor();
+    await el(".guide-list button").nth(2).click();
+    await role(2);
+    await click("Апрувы");
+    await click("301");
+    await p.keyboard.press("Escape");
+    assert.equal(await bar.getAttribute("data-success"), "false");
+    await click("302");
+    await submit("Одобрить");
+    await advance(3);
+    await role(1);
+    await click("#4819");
+    await click("Внутренняя заметка");
+    await el("article textarea").fill("Только для коллег");
+    await click("Сохранить");
+    await el(".feed").getByText("Только для коллег").waitFor();
+    assert.equal(await bar.getAttribute("data-success"), "false");
+    await click("Ответ игроку");
+    await el("article textarea").fill("Снять самоисключение нельзя.");
+    await el("article textarea").press("Enter");
+    await advance(4);
+    await role(3);
+    await click("Апрувы");
+    await click("301");
+    await el("dialog textarea").fill("Условия акции не выполнены");
+    await submit("Отклонить");
+    await advance(5);
+    await role(2);
+    await click("Очередь тикетов");
+    await el(".tabs button").filter({ hasText: "Неназначенные" }).click();
+    await el('[aria-label="Выбрать все"]').click();
+    await choose(el('[aria-label="Назначить"]').first(), "Игорь Петров");
+    await advance(6);
+    await role(3);
+    await click("Аудит");
+    await click("Заявка одобрена");
+    await advance(7);
     assert.match(await panel.innerText(), /Все задания выполнены/);
     await p.setViewportSize({ width: 320, height: 560 });
     await check();
