@@ -1,0 +1,149 @@
+import { useTranslate } from "@/src/shared/language";
+import { Button } from "@/components/ui/button";
+import { Validation } from "@/components/ui/validation";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert } from "@/components/ui/alert";
+import { staff, roles, Request } from "@/src/domain/data";
+import { approvalBlock, approvalStatus } from "@/src/domain/permissions";
+import { amount, operationError, reviewRequest } from "@/src/domain/finance";
+import { Tag } from "@/src/shared/format";
+import { Reconciliation } from "@/src/features/rounds/Reconciliation";
+import { useDesk } from "@/src/app/useDeskModel";
+
+export default function RequestPanel({ request: r }: { request: Request }) {
+  const tr = useTranslate();
+  const {
+    data: { rounds, db },
+    session: { role },
+    dialogs: { ask },
+    actions: { run },
+    editor: { comment, setComment },
+    activity: { record, checkTask },
+    navigation: { setStack, visit, push },
+  } = useDesk();
+  const rd = rounds.find((x) => x.id === r.rid),
+    why = approvalBlock(role, r);
+  const approvalError =
+    why || operationError(rounds, tr, r.t.p, r.type, r.wallet, r.amount, r.rid);
+  const decide = (yes: boolean) =>
+    ask({
+      positive: yes,
+      text:
+        tr(yes ? "Одобрить" : "Отклонить") +
+        " " +
+        tr("заявку №") +
+        r.id +
+        " · " +
+        r.t.p.name +
+        " · " +
+        tr(r.type) +
+        " " +
+        amount(r) +
+        "?",
+      go: () =>
+        run(
+          () => {
+            const error = reviewRequest(db, role, r, yes, comment, tr);
+            if (error) return error;
+            record(r.t, yes ? "Заявка одобрена" : "Заявка отклонена", {
+              request: r,
+              description: "№" + r.id + (comment ? " · " + comment : ""),
+            });
+            checkTask({ kind: yes ? "approve" : "reject", request: r });
+            setStack([]);
+          },
+          "Заявка №" + r.id + " обработана",
+        ),
+    });
+  return (
+    <>
+      <h2>
+        <span className="identifier">№{r.id}</span> · {tr(r.type)} ·{" "}
+        <span className="identifier">{amount(r)}</span>
+      </h2>
+      <Tag value={approvalStatus(role, r)} />
+      <p>
+        {r.t.p.name} · {r.t.p.brand} · {r.time}
+      </p>
+      <p>
+        {tr(r.wallet === "cash" ? "Реальный" : "Бонусный")} {tr("кошелёк")}
+      </p>
+      <p>
+        {tr(staff[r.owner])} · {tr(roles[r.owner])}
+      </p>
+      <p>
+        {tr(r.reason)} {tr(r.terms)}
+      </p>
+      <Button variant="link" className="link" onClick={() => visit(r.t)}>
+        <span>
+          {tr("Тикет")} <span className="identifier">#{r.t.id}</span> ·{" "}
+          {tr(r.t.title)}
+        </span>
+      </Button>
+      {rd && (
+        <>
+          <Button
+            variant="link"
+            className="link round-ref"
+            onClick={() => push("Раунд", rd)}
+          >
+            <span className="identifier">{rd.id}</span>
+          </Button>
+          {<Reconciliation round={rd} />}
+        </>
+      )}
+      {r.status === "Ожидает" ? (
+        <Validation
+          key={r.id}
+          errors={{
+            comment: !comment.trim() && "Укажите причину отклонения",
+          }}
+        >
+          {({ field, message, validate }) => (
+            <>
+              <label className="decision">
+                {tr("Комментарий · обязателен при отклонении")}
+                <Textarea
+                  {...field("comment")}
+                  disabled={!!why}
+                  placeholder={tr("Объясните решение")}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                />
+                {message("comment")}
+              </label>
+              {approvalError && (
+                <Alert variant="destructive" className="alert">
+                  {tr(approvalError)}
+                </Alert>
+              )}
+              <div className="row">
+                <Button
+                  variant="default"
+                  title={tr(approvalError)}
+                  className="primary positive"
+                  disabled={!!approvalError}
+                  onClick={() => decide(true)}
+                >
+                  {tr("Одобрить")}
+                </Button>
+                <Button
+                  variant="outline"
+                  title={tr(why)}
+                  disabled={!!why}
+                  onClick={() => {
+                    if (validate()) decide(false);
+                  }}
+                >
+                  {tr("Отклонить")}
+                </Button>
+              </div>
+            </>
+          )}
+        </Validation>
+      ) : (
+        <p>{tr(r.decision)}</p>
+      )}
+    </>
+  );
+}

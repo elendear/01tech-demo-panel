@@ -1,5 +1,5 @@
-import { formatDate, money, type Data, type Ticket } from "./data";
-import { english } from "./english";
+import { formatDate, money, type Data, type Ticket } from "@/src/domain/data";
+import { english } from "@/src/shared/english";
 
 type Reply = { text: string; en: string };
 

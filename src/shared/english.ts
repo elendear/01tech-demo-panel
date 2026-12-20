@@ -1,6 +1,7 @@
 export const english: Record<string, string> = {
   "Откройте прототип на компьютере": "Open the prototype on a computer",
-  "Панель поддержки рассчитана на большой экран. На телефоне можно посмотреть видео или прочитать кейс.": "The support desk is designed for larger screens. On your phone, you can watch the demo or read the case study.",
+  "Панель поддержки рассчитана на большой экран. На телефоне можно посмотреть видео или прочитать кейс.":
+    "The support desk is designed for larger screens. On your phone, you can watch the demo or read the case study.",
   "Смотреть видео": "Watch the demo",
   "Читать кейс": "Read the case study",
   "Закрыть без сохранения?": "Close without saving?",
@@ -8,8 +9,10 @@ export const english: Record<string, string> = {
   "Сбросить изменения": "Discard changes",
   "Продолжить редактирование": "Keep editing",
   "Убрать фильтр": "Remove filter",
-  "Проверьте сумму. Пример формата — 1 000,00.": "Check the amount. Example format: 1 000.00.",
-  "Разделяйте тысячи по три цифры, например 1 000,00.": "Group thousands in sets of three digits, e.g. 1 000.00.",
+  "Проверьте сумму. Пример формата — 1 000,00.":
+    "Check the amount. Example format: 1 000.00.",
+  "Разделяйте тысячи по три цифры, например 1 000,00.":
+    "Group thousands in sets of three digits, e.g. 1 000.00.",
   "печатает…": "is typing…",
   "Непрочитанное сообщение": "Unread message",
   "Новое сообщение от": "New message from",
@@ -20,10 +23,12 @@ export const english: Record<string, string> = {
   "Напишите ответ игроку.": "Write a reply to the player.",
   "Введите текст заметки.": "Enter a note.",
   "Напишите отзыв перед копированием.": "Write feedback before copying it.",
-  "Введите комментарий от 20 символов.": "Enter a comment of at least 20 characters.",
+  "Введите комментарий от 20 символов.":
+    "Enter a comment of at least 20 characters.",
   "Введите сумму.": "Enter an amount.",
   "Укажите количество фриспинов.": "Enter the number of free spins.",
-  "Укажите множитель отыгрыша от 0.": "Enter a wagering multiplier of at least 0.",
+  "Укажите множитель отыгрыша от 0.":
+    "Enter a wagering multiplier of at least 0.",
   "Укажите целое число дней от 1.": "Enter a whole number of days, at least 1.",
   "Очередь тикетов": "Ticket queue",
   Игроки: "Players",

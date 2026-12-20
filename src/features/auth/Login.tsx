@@ -1,10 +1,10 @@
-import { useTranslate, LanguageSwitch } from "@/language";
+import { useTranslate, LanguageSwitch } from "@/src/shared/language";
 import { useState, type CSSProperties } from "react";
 import { Eye, EyeOff, Headset, Monitor } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ThemeButton } from "./motion";
-import "./login.css";
+import { ThemeButton } from "@/src/shared/motion";
+import "@/src/styles/login.css";
 
 // Public demo only. Never store passwords or use this as an authorization boundary.
 const key = "support-demo.signed-in";

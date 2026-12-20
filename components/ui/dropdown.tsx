@@ -1,4 +1,4 @@
-import { useTranslate } from "@/language";
+import { useTranslate } from "@/src/shared/language";
 import { useCallback, useState, type ReactNode } from "react";
 import { Select as S } from "@base-ui/react/select";
 import { Combobox as C } from "@base-ui/react/combobox";

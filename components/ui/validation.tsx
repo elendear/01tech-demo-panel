@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useTranslate } from "@/language";
+import { useTranslate } from "@/src/shared/language";
 
 type Errors = Record<string, string | false | undefined>;
 

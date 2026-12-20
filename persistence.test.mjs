@@ -31,7 +31,23 @@ try {
     "true",
   );
   await click("#4821");
+  // Simulate both formats used before drafts moved out of the main snapshot.
+  await p.evaluate(() => {
+    const key = "support-demo.v1.desk";
+    const saved = JSON.parse(localStorage.getItem(key));
+    saved.draft = { "9642": "старый ответ", "1:9643": "старая заметка" };
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
+  await p.reload();
+  assert.equal(await el("article textarea").inputValue(), "старый ответ");
+  await click("Внутренняя заметка");
+  assert.equal(await el("article textarea").inputValue(), "старая заметка");
+  await click("Ответ игроку");
+  const snapshot = () => p.evaluate(() => localStorage.getItem("support-demo.v1.desk"));
+  const current = await snapshot();
+  assert.equal("draft" in JSON.parse(current), false);
   await el("article textarea").fill("черновик");
+  assert.equal(await snapshot(), current);
   const timer = async () =>
     (await el("article code.danger").innerText())
       .match(/\d+/g)
@@ -66,6 +82,7 @@ try {
   await click("#4821");
   assert.match(await el("aside").innerText(), /342,10/);
   assert.equal(await el("article textarea").inputValue(), "");
+  assert.equal(await p.evaluate(() => localStorage.getItem("support-demo.v1.drafts")), null);
   assert.equal(await p.evaluate(() => localStorage.getItem("other")), "keep");
   assert.deepEqual(errors, []);
   console.log("Persistence and reset OK");

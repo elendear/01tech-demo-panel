@@ -35,23 +35,23 @@ pnpm dev --host 127.0.0.1 --port 5190 --strictPort
 
 ## Где менять интерфейс
 
-Начните с [правил проекта](AGENTS.md). В [руководстве разработчика](docs/development.md) разобраны типовые правки и проверки. Большинство экранов находятся в [main.tsx](main.tsx). Ищите их по имени функции из таблицы.
+Начните с [правил проекта](AGENTS.md). В [руководстве разработчика](docs/development.md) разобраны типовые правки и проверки. [Карта архитектуры и замеры](docs/frontend-architecture.md) показывают, как устроена панель и где проходят границы модулей.
 
 | Область | Функции и файлы | Тест после сборки |
 | --- | --- | --- |
-| Очередь и фильтры | `listPage`, `listing`, `Table` | `node queue.test.mjs` |
-| Сортировка и столбцы | `ticketValues`, `compare`, [style.css](style.css) | `node sort.test.mjs` |
-| Тикет и уведомления | `workspace`, `replyNotice`, [playerReplies.ts](playerReplies.ts) | `node replies.test.mjs` |
-| Игрок, раунд и согласование | `card`, `round`, `requestPanel`, `apply` | `node spec.test.mjs` |
-| Формы и ошибки | `editor`, `operationError`, [Validation](components/ui/validation.tsx) | `node validation.test.mjs` |
-| Диалоги и списки | `Modal`, `ActionDialog`, [компоненты](components/ui) | `pnpm test:fields` |
-| Цвета и контраст | [theme.css](theme.css), [style.css](style.css) | `pnpm test:borders` |
-| Анимации | [motion.css](motion.css), [motion.tsx](motion.tsx) | `node motion.test.mjs` |
-| Русский и английский | [english.ts](english.ts), [language.tsx](language.tsx) | `node language.test.mjs` |
-| Вход | [login.tsx](login.tsx), [login.css](login.css) | `node login.test.mjs` |
-| Данные и сохранение | [data.ts](data.ts), [storage.ts](storage.ts) | `node persistence.test.mjs` |
-| Задания и отзыв | `checkTask`, [guide.tsx](guide.tsx), [guide.css](guide.css) | `node guide.test.mjs` |
-| Черновики по ролям, закрытие форм, активные фильтры, форматы ввода и поиск | [main.tsx](main.tsx), [storage.ts](storage.ts) | `node ux.test.mjs` |
+| Очередь и фильтры | [ListPage](src/app/ListPage.tsx), [useQueue](src/features/tickets/useQueue.ts), [TicketTable](src/features/tickets/TicketTable.tsx) | `node queue.test.mjs` |
+| Сортировка и столбцы | [Table](src/shared/Table.tsx), [style.css](src/styles/style.css) | `node sort.test.mjs` |
+| Тикет и уведомления | [TicketWorkspace](src/features/tickets/TicketWorkspace.tsx), [useReplies](src/app/useReplies.ts), [ответы игроков](src/features/tickets/playerReplies.ts) | `node replies.test.mjs` |
+| Игрок, раунд и согласование | [Игроки](src/features/players), [раунды](src/features/rounds), [заявки](src/features/approvals), [финансовые операции](src/domain/finance.ts) | `node spec.test.mjs` |
+| Формы и ошибки | [OperationEditor](src/features/finance/OperationEditor.tsx), [Validation](components/ui/validation.tsx) | `node validation.test.mjs` |
+| Диалоги и списки | [Modal и ActionDialog](src/shared/Dialogs.tsx), [компоненты](components/ui) | `pnpm test:fields` |
+| Цвета и контраст | [theme.css](src/styles/theme.css), [style.css](src/styles/style.css) | `pnpm test:borders` |
+| Анимации | [motion.css](src/styles/motion.css), [motion.tsx](src/shared/motion.tsx) | `node motion.test.mjs` |
+| Русский и английский | [english.ts](src/shared/english.ts), [language.tsx](src/shared/language.tsx) | `node language.test.mjs` |
+| Вход | [Login.tsx](src/features/auth/Login.tsx), [login.css](src/styles/login.css) | `node login.test.mjs` |
+| Данные и сохранение | [data.ts](src/domain/data.ts), [storage.ts](src/app/storage.ts) | `node persistence.test.mjs` |
+| Задания и отзыв | `checkTask`, [guide.tsx](src/features/onboarding/guide.tsx), [guide.css](src/styles/guide.css) | `node guide.test.mjs` |
+| Черновики по ролям, закрытие форм, активные фильтры, форматы ввода и поиск | [Черновики](src/features/tickets/drafts.ts), [модель панели](src/app/useDeskModel.ts), [поиск](src/features/search/GlobalSearch.tsx) | `node ux.test.mjs` |
 
 ## Проверить изменения
 

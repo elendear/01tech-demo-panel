@@ -5,9 +5,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { readPreference, savePreference } from "./storage";
+import { readPreference, savePreference } from "@/src/app/storage";
 import { Button } from "@/components/ui/button";
-import { english } from "./english";
+import { english } from "@/src/shared/english";
 
 type Language = "ru" | "en";
 const Locale = createContext<Language>("ru");
@@ -38,7 +38,8 @@ export function LanguageSwitch() {
   const language = useContext(Locale);
   const change = useContext(ChangeLanguage);
   const next = language === "ru" ? "en" : "ru";
-  const label = language === "ru" ? "Переключить на английский" : "Switch to Russian";
+  const label =
+    language === "ru" ? "Переключить на английский" : "Switch to Russian";
   return (
     <Button
       type="button"

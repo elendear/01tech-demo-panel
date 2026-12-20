@@ -1,5 +1,5 @@
-import type { Data, Ticket } from "./data";
-import type { Guide } from "./guide";
+import type { Data, Ticket } from "@/src/domain/data";
+import type { Guide } from "@/src/features/onboarding/guide";
 
 export type Sort = { column: number; direction: 1 | -1 };
 export type Panel = { kind: string; item: any; tab?: number };
@@ -25,7 +25,7 @@ export interface Snapshot {
   fail: boolean;
   showTools: boolean;
   seen: number[];
-  draft: Record<string, string>;
+  draft?: Record<string, string>;
   note: boolean;
   extra: boolean;
   comment: string;
@@ -100,10 +100,11 @@ export function loadDesk(): Snapshot | null {
       return null;
     // Older snapshots stored one draft per ticket and composer mode.
     // Only the employee selected in that snapshot inherits those drafts.
-    for (const [key, text] of Object.entries(saved.draft ?? {})) {
+    const legacy = saved.draft ?? {};
+    for (const [key, text] of Object.entries(legacy)) {
       if (!/^\d+$/.test(key)) continue;
-      saved.draft[saved.role + ":" + key] = text;
-      delete saved.draft[key];
+      legacy[saved.role + ":" + key] = text;
+      delete legacy[key];
     }
     return restore(saved);
   } catch {

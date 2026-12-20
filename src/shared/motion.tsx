@@ -1,4 +1,4 @@
-import { useLanguage } from "@/language";
+import { useLanguage } from "@/src/shared/language";
 import { Button } from "@/components/ui/button";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -74,9 +74,14 @@ export function ThemeButton({
   toggle: () => void;
 }) {
   const language = useLanguage();
-  const hint = language === "en"
-    ? (dark ? "Switch to light theme" : "Switch to dark theme")
-    : (dark ? "Включить светлую тему" : "Включить тёмную тему");
+  const hint =
+    language === "en"
+      ? dark
+        ? "Switch to light theme"
+        : "Switch to dark theme"
+      : dark
+        ? "Включить светлую тему"
+        : "Включить тёмную тему";
   function switchTheme() {
     const root = document.documentElement;
     root.classList.add("changing-theme");

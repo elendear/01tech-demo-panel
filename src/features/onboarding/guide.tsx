@@ -1,11 +1,11 @@
-import { useTranslate } from "@/language";
+import { useTranslate } from "@/src/shared/language";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { Validation } from "@/components/ui/validation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { roles, type Data, type Request, type Ticket } from "./data";
-import "./guide.css";
+import { roles, type Data, type Request, type Ticket } from "@/src/domain/data";
+import "@/src/styles/guide.css";
 
 export const guideTitle = "Задания демо";
 export const completionMs = 1650;

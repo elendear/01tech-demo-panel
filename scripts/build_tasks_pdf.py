@@ -20,8 +20,8 @@ ORANGE, LINE = "#B84000", "#DDE1E6"
 
 
 def tasks():
-    data = (ROOT / "data.ts").read_text(encoding="utf-8")
-    guide = (ROOT / "guide.tsx").read_text(encoding="utf-8")
+    data = (ROOT / "src/domain/data.ts").read_text(encoding="utf-8")
+    guide = (ROOT / "src/features/onboarding/guide.tsx").read_text(encoding="utf-8")
     roles = json.loads(re.search(r"const roles\s*=\s*(\[.*?\])", data, re.S)[1])
     block = guide.split("export const tasks: Task[] = [", 1)[1].split("\n];", 1)[0]
     items = []

@@ -8,7 +8,8 @@ const server = await preview({
   preview: { host: "127.0.0.1", port: 4198, strictPort: true },
 });
 const browser = await chromium.launch({ channel: "chrome" });
-const dir = "audit-output";
+const fixedTime = process.argv.includes("--fixed-time");
+const dir = fixedTime ? "audit-output/fixed" : "audit-output";
 mkdirSync(dir, { recursive: true });
 const findings = [],
   seen = new Set();
@@ -19,6 +20,7 @@ try {
       reducedMotion: "reduce",
     });
     p.setDefaultTimeout(4500);
+    if (fixedTime) await p.clock.setFixedTime(new Date("2026-12-20T12:00:00Z"));
     await p.goto("http://127.0.0.1:4198");
     await login(p);
     await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
