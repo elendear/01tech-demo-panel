@@ -1,9 +1,10 @@
 import { useTranslate, LanguageSwitch } from "@/src/shared/language";
 import { useState, type CSSProperties } from "react";
-import { Eye, EyeOff, Headset, Monitor } from "lucide-react";
+import { Eye, EyeOff, Monitor } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ThemeButton } from "@/src/shared/motion";
+import { TechLogo } from "@/src/shared/TechLogo";
 import "@/src/styles/login.css";
 
 // Public demo only. Never store passwords or use this as an authorization boundary.
@@ -96,18 +97,7 @@ export function Login({
       style={{ "--brand": "#ff681c" } as CSSProperties}
     >
       <div role="banner" className="login-top">
-        <div className="row">
-          <svg
-            width="26"
-            height="26"
-            viewBox="0 0 32 32"
-            fill="var(--brand)"
-            aria-hidden="true"
-          >
-            <path d="M3 3h11v11H3zM18 3h11v11H18zM3 18h11v11H3zM18 18h11v11H18z" />
-          </svg>
-          All brands
-        </div>
+        <TechLogo />
         <LanguageSwitch />
         <ThemeButton dark={dark} toggle={toggle} />
       </div>
@@ -137,9 +127,6 @@ export function Login({
               (next.email ? email : password).focus();
             }}
           >
-            <div className="login-mark">
-              <Headset aria-hidden="true" />
-            </div>
             <h1 id="login-title">{tr("Вход для сотрудников")}</h1>
             <p>{tr("Панель службы поддержки")}</p>
             <label htmlFor="login-email">{tr("Рабочая почта")}</label>

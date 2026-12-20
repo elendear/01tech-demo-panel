@@ -149,7 +149,7 @@ export default function OperationEditor() {
               <Select
                 {...field("ticket")}
                 name="Тикет"
-                label="Выберите обращение"
+                placeholder="Выберите обращение"
                 value={t ? String(t.id) : ""}
                 options={choices.map((x) => String(x.id))}
                 labels={Object.fromEntries(
@@ -263,7 +263,7 @@ export default function OperationEditor() {
             <Select
               {...field("reason")}
               name="Причина"
-              label="Выберите причину"
+              placeholder="Выберите причину"
               options={[
                 "Ошибка выплаты",
                 "Ошибка депозита",

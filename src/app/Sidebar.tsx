@@ -1,5 +1,6 @@
 import * as I from "lucide-react";
 import { useTranslate } from "@/src/shared/language";
+import { TechLogo } from "@/src/shared/TechLogo";
 import { guideTitle, tasks } from "@/src/features/onboarding/guide";
 import { Button } from "@/components/ui/button";
 import { brands } from "@/src/domain/data";
@@ -31,25 +32,29 @@ export default function Sidebar() {
       </Button>
       <nav id="sections" aria-label={tr("Разделы")}>
         <div className="logo">
-          <svg
-            width="32"
-            height="32"
-            viewBox="0 0 32 32"
-            aria-hidden="true"
-            fill="var(--brand)"
-          >
-            {brand === brands[1] ? (
-              <path d="M1 22 12 3l6 10 5-7 9 16H1Zm1 3h28l-5 5H7Z" />
-            ) : brand ? (
-              <path
-                d="M16 1 30 6v11q-2 9-14 14Q4 26 2 17V6Z M9 22h4V14l6 8h4V9h-4v8l-6-8H9Z"
-                fillRule="evenodd"
-              />
-            ) : (
-              <path d="M3 3h11v11H3zM18 3h11v11H18zM3 18h11v11H3zM18 18h11v11H18z" />
-            )}
-          </svg>
-          <strong>{brand || "All brands"}</strong>
+          {brand ? (
+            <>
+              <svg
+                width="32"
+                height="32"
+                viewBox="0 0 32 32"
+                aria-hidden="true"
+                fill="var(--brand)"
+              >
+                {brand === brands[1] ? (
+                  <path d="M1 22 12 3l6 10 5-7 9 16H1Zm1 3h28l-5 5H7Z" />
+                ) : (
+                  <path
+                    d="M16 1 30 6v11q-2 9-14 14Q4 26 2 17V6Z M9 22h4V14l6 8h4V9h-4v8l-6-8H9Z"
+                    fillRule="evenodd"
+                  />
+                )}
+              </svg>
+              <strong>{brand}</strong>
+            </>
+          ) : (
+            <TechLogo />
+          )}
         </div>
         {[0, 1, 2, 3, 5, 4].map((i) => {
           const x = pages[i];

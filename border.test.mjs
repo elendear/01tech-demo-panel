@@ -48,8 +48,25 @@ try {
         )
           layers.unshift(getComputedStyle(parent).backgroundColor);
         const style = getComputedStyle(el);
+        const textStyle =
+          property === "placeholder"
+            ? getComputedStyle(el, "::placeholder")
+            : property === "text"
+              ? style
+              : null;
+        if (textStyle) layers.push(style.backgroundColor);
         const bg = rgb("white", ...layers);
-        const fg = rgb("white", ...layers, style[property + "Color"]);
+        const fg = rgb(
+          "white",
+          ...layers,
+          textStyle?.color ?? style[property + "Color"],
+        );
+        if (textStyle) {
+          for (let i = 0; i < 3; i++)
+            fg[i] = Math.round(
+              bg[i] + (fg[i] - bg[i]) * Number(textStyle.opacity),
+            );
+        }
         const luminance = (c) =>
           c
             .map((v) => v / 255)
@@ -61,6 +78,7 @@ try {
         return {
           ratio: (hi + 0.05) / (lo + 0.05),
           width: style[property + "Width"],
+          minimum: textStyle ? 4.5 : 3,
           fg,
           bg,
         };
@@ -73,16 +91,21 @@ try {
         result.fg.join(","),
         result.bg.join(","),
       );
-      if (required && (result.ratio < 3 || result.width === "0px"))
+      if (required && (result.ratio < result.minimum || result.width === "0px"))
         failures.push([colorScheme, selector, property, result]);
     };
     await page.goto("http://127.0.0.1:4193");
+    assert.equal(await page.locator(".login-main form .login-mark").count(), 0);
     await measure("#login-email");
+    await measure("#login-email", "placeholder");
+    await measure("#login-password", "placeholder");
     await login(page);
     await measure(".box", "borderTop", false);
     await measure("tbody td", "borderBottom", false);
     await measure(".global");
+    await measure(".global > span", "text");
     await measure(".search");
+    await measure(".search input", "placeholder");
     await measure(".tools .drop-trigger");
     await first(".tools .drop-trigger").hover();
     await measure(".tools .drop-trigger");
@@ -93,11 +116,16 @@ try {
     await measure(".search", "outline");
     await first("tbody tr").click();
     await measure("article textarea");
+    await measure("article textarea", "placeholder");
+    await page.getByRole("button", { name: "Внутренняя заметка" }).click();
+    await measure("article textarea.note", "placeholder");
     await measure("aside button");
     await first("aside button").click();
     await first("dialog[open]").waitFor();
     await measure("dialog .drop-trigger");
+    await measure("dialog .drop-trigger .placeholder", "text");
     await measure("dialog textarea");
+    await measure("dialog textarea", "placeholder");
     await page.close();
   }
 } finally {

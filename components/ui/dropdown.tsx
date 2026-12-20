@@ -29,6 +29,7 @@ type Props = {
   value?: string;
   on: (value: string) => void;
   label?: string;
+  placeholder?: string;
   name?: string;
   disabled?: boolean;
   searchable?: boolean;
@@ -42,7 +43,8 @@ export function Select({
   options,
   value = "",
   on,
-  label = "",
+  placeholder,
+  label = placeholder ?? "",
   name,
   disabled,
   searchable,
@@ -72,7 +74,9 @@ export function Select({
   };
   const content = (
     <>
-      <span>{display(value)}</span>
+      <span className={!value && placeholder ? "placeholder" : undefined}>
+        {display(value)}
+      </span>
       <ChevronDown />
     </>
   );

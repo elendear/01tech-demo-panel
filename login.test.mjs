@@ -100,6 +100,12 @@ try {
     p.setDefaultTimeout(6000);
     await p.goto(baseURL);
     await p.locator("#login-email").waitFor();
+    assert.ok(
+      await p
+        .getByRole("banner")
+        .getByRole("img", { name: "01.tech" })
+        .isVisible(),
+    );
     const formOpacity = await p
       .locator(".login-main")
       .evaluate((main) =>

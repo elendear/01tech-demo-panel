@@ -70,7 +70,13 @@ try {
     colors = new Set();
   for (const x of ["", "NordBet", "LuckyFjord"]) {
     await choose(brands, x || "Все бренды");
-    logos.add(await el(".logo path").getAttribute("d"));
+    const logo = el(".logo");
+    assert.equal(await logo.innerText(), x);
+    assert.equal(
+      await logo.getByRole("img", { name: "01.tech" }).count(),
+      x ? 0 : 1,
+    );
+    logos.add(await logo.locator("svg").innerHTML());
     colors.add(
       await el(".app").evaluate((x) =>
         getComputedStyle(x).getPropertyValue("--brand"),

@@ -15,6 +15,9 @@ body {
   --subtle: #535b69;
   --field: #8b8d91;
   --field-hover: #7c7e83;
+  --input-edge: #8d8f93;
+  --input-hover: #84868a;
+  --placeholder: #646b77;
   --red: #ad1f37;
   --green: #096942;
   --yellow: #995400;
@@ -37,6 +40,9 @@ body {
   --subtle: #c1c5d0;
   --field: #636569;
   --field-hover: #787b81;
+  --input-edge: #616367;
+  --input-hover: #707279;
+  --placeholder: #979ba5;
   --red: #ff909c;
   --green: #62deb1;
   --yellow: #ffc073;
@@ -104,8 +110,10 @@ textarea {
   margin: 12px 0;
 }
 input::placeholder,
-textarea::placeholder {
-  color: var(--subtle);
+textarea::placeholder,
+.global > span,
+.drop-trigger > .placeholder {
+  color: var(--placeholder);
 }
 :focus-visible {
   outline: 2px solid var(--link);
@@ -826,11 +834,14 @@ td:has(code.good),
 td:has(code.danger) {
   text-align: right;
 }
-.search,
-textarea,
-input:not([type="checkbox"]),
 button:not(.link, .flat, .primary, .chosen, .swatch, nav button, .tabs button) {
   border-color: var(--field);
+}
+
+/* Keep input boundaries independent of buttons, checkboxes and switches. */
+.app :is(.search, .global, textarea, input:not([type="checkbox"]), .drop-trigger:where([data-value])) {
+  border-color: var(--input-edge);
+  --field-hover: var(--input-hover);
 }
 
 .search:focus-within {
@@ -915,7 +926,6 @@ aside .full code {
 .round-ref {
   display: flex;
 }
-.note::placeholder,
 .note time,
 .reply time {
   color: var(--ink);
@@ -1819,12 +1829,16 @@ td .unread-title {
   }
 }
 
+dialog {
+  --input-edge: #929498;
+}
 .dark dialog {
   --surface: #202126;
 }
 .dark :is(dialog, .login-main form) {
   --line: #333439;
   --field: #6c6d71;
+  --input-edge: #6a6b70;
 }
 
 /* Preserve the checkbox edge on tinted rows and the switch track on dark surfaces. */
