@@ -20,7 +20,7 @@
   padding: 24px 16px;
   overflow: visible;
 }
-.login-main form {
+.login-main :is(form, .phone-notice) {
   width: min(410px, 100%);
   background: white;
   border: 1px solid var(--line);
@@ -28,8 +28,69 @@
   border-radius: 16px;
   box-shadow: 0 6px 24px #00000006;
 }
-.dark .login-main form {
+.dark .login-main :is(form, .phone-notice) {
   background: #202126;
+}
+.phone-notice {
+  line-height: 1.5;
+}
+.phone-notice h1 {
+  text-wrap: balance;
+}
+.login-main .phone-notice p {
+  margin: 12px 0 20px;
+}
+.phone-notice a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 6px 8px;
+  text-align: center;
+  border: 1px solid var(--field);
+  border-radius: 7px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+.phone-notice a:first-of-type {
+  background: var(--action);
+  color: white;
+  border-color: transparent;
+  margin-bottom: 10px;
+}
+@media (min-width: 560px) and (max-height: 480px) {
+  .app.login:has(.phone-notice) .login-top {
+    padding-block: 6px;
+  }
+  .app.login .login-main:has(.phone-notice) {
+    padding-block: 8px;
+  }
+  .login-main .phone-notice {
+    width: min(660px, 100%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 206px;
+    gap: 10px 24px;
+    padding: 20px;
+    align-content: center;
+  }
+  .phone-notice .login-mark,
+  .app.login:has(.phone-notice) footer {
+    display: none;
+  }
+  .login-main .phone-notice p,
+  .phone-notice a:first-of-type {
+    margin: 0;
+  }
+  .phone-notice a {
+    grid-column: 2;
+    align-self: center;
+  }
+  .phone-notice a:first-of-type {
+    grid-row: 1;
+  }
+  .phone-notice p {
+    grid-row: 2;
+  }
 }
 .login-mark {
   width: 44px;

@@ -1,4 +1,4 @@
-import { chromium } from "playwright-core";
+import { chromium, devices } from "playwright-core";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 import { login } from "./login.test-utils.mjs";
@@ -9,6 +9,56 @@ const server = production
       preview: { host: "127.0.0.1", port: 4192, strictPort: true },
     });
 const browser = await chromium.launch({ channel: "chrome" });
+const baseURL = production
+  ? "https://01tech-demo.vercel.app/"
+  : "http://127.0.0.1:4192/";
+async function checkPhone(device, colorScheme) {
+  const p = await browser.newPage({ ...devices[device], colorScheme });
+  p.setDefaultTimeout(6000);
+  try {
+    await p.goto(baseURL);
+    const notice = p.locator(".phone-notice");
+    await notice.waitFor();
+    assert.match(await notice.innerText(), /Откройте прототип на компьютере/);
+    assert.equal(await p.locator("form, nav, input").count(), 0);
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+      false,
+    );
+    await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+    assert.deepEqual(
+      await p.evaluate(async () =>
+        (await axe.run()).violations.map((v) => v.id),
+      ),
+      [],
+    );
+    await p.locator(".language-switch").click();
+    await p.evaluate(() =>
+      sessionStorage.setItem("support-demo.signed-in", "yes"),
+    );
+    await p.reload();
+    await notice.waitFor();
+    assert.match(await notice.innerText(), /Open the prototype on a computer/);
+    assert.equal(await p.locator("form, nav, table").count(), 0);
+    assert.equal(
+      await p.evaluate(() => localStorage.getItem("support-demo.v1.desk")),
+      null,
+    );
+    for (const [file, type] of [
+      ["case.pdf", "application/pdf"],
+      ["demo.mp4", "video/mp4"],
+    ]) {
+      const link = notice.locator(`a[href="/${file}"]`);
+      assert.equal(await link.count(), 1);
+      const response = await p.request.head(new URL(file, baseURL).href);
+      assert.equal(response.status(), 200);
+      assert.equal(response.headers()["content-type"], type);
+    }
+    console.log(device, colorScheme, "phone notice OK");
+  } finally {
+    await p.close();
+  }
+}
 async function checkTheme(p) {
   const button = p.locator("button.theme");
   const { x, y, width, height } = await button.boundingBox();
@@ -17,7 +67,10 @@ async function checkTheme(p) {
     dark = !dark;
     assert.equal(await button.getAttribute("aria-pressed"), String(dark));
     assert.equal(await p.locator(".app.dark").count(), Number(dark));
-    assert.equal(await button.locator(dark ? ".lucide-sun" : ".lucide-moon").count(), 1);
+    assert.equal(
+      await button.locator(dark ? ".lucide-sun" : ".lucide-moon").count(),
+      1,
+    );
   };
   await button.hover();
   await p.locator("[data-slot=tooltip-content]").waitFor();
@@ -45,16 +98,20 @@ try {
       viewport: { width: colorScheme === "dark" ? 1280 : 360, height: 720 },
     });
     p.setDefaultTimeout(6000);
-    await p.goto(
-      production ? "https://01tech-demo.vercel.app/" : "http://127.0.0.1:4192/",
-    );
+    await p.goto(baseURL);
     await p.locator("#login-email").waitFor();
-    const formOpacity = await p.locator(".login-main").evaluate((main) =>
-      main.getAnimations().some(a => a.transitionProperty === "opacity")
-        ? "transitioning"
-        : getComputedStyle(main).opacity,
+    const formOpacity = await p
+      .locator(".login-main")
+      .evaluate((main) =>
+        main.getAnimations().some((a) => a.transitionProperty === "opacity")
+          ? "transitioning"
+          : getComputedStyle(main).opacity,
+      );
+    assert.equal(
+      formOpacity,
+      "1",
+      "Login must be fully visible on first paint",
     );
-    assert.equal(formOpacity, "1", "Login must be fully visible on first paint");
     await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     assert.equal(
       await p.evaluate(() => document.documentElement.scrollWidth > innerWidth),
@@ -93,6 +150,8 @@ try {
     assert.deepEqual(issues, []);
   }
   console.log("Login, reload, logout, re-entry OK");
+  await checkPhone("iPhone 13", "light");
+  await checkPhone("Pixel 5 landscape", "dark");
 } finally {
   await browser.close();
   server?.httpServer.close();

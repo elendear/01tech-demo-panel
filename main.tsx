@@ -506,9 +506,10 @@ const updates = [
     body: "Отметьте первый тикет, затем с зажатым Shift нажмите на флажок последнего. Чтобы снять выделение диапазона, повторите действие.",
   },
 ];
-import { Login, useDemoSession } from "./login";
+import { Login, isPhone, useDemoSession } from "./login";
 function App() {
   const { signedIn, change } = useDemoSession();
+  const [phone] = state(isPhone);
   const [manualTheme, theme] = state<boolean | null>(() =>
       readPreference("theme", null),
     ),
@@ -526,10 +527,10 @@ function App() {
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, []);
-  return signedIn ? (
+  return signedIn && !phone ? (
     <Desk dark={dark} toggle={toggle} logout={() => change(false)} />
   ) : (
-    <Login dark={dark} toggle={toggle} enter={() => change(true)} />
+    <Login dark={dark} toggle={toggle} phone={phone} enter={() => change(true)} />
   );
 }
 function Desk({

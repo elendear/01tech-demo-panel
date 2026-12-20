@@ -1,4 +1,8 @@
 export const english: Record<string, string> = {
+  "Откройте прототип на компьютере": "Open the prototype on a computer",
+  "Панель поддержки рассчитана на большой экран. На телефоне можно посмотреть видео или прочитать кейс.": "The support desk is designed for larger screens. On your phone, you can watch the demo or read the case study.",
+  "Смотреть видео": "Watch the demo",
+  "Читать кейс": "Read the case study",
   "Закрыть без сохранения?": "Close without saving?",
   "Введённые данные будут потеряны.": "Your changes will be lost.",
   "Сбросить изменения": "Discard changes",
