@@ -19,19 +19,8 @@ tr[tabindex] {
   transition: none !important;
 }
 .theme {
-  display: grid;
-  grid-template-columns: 17px;
-}
-.theme svg {
-  grid-area: 1/1;
-  transition:
-    opacity 300ms var(--settle),
-    scale 300ms var(--settle),
-    filter 300ms var(--settle);
-}
-.theme[aria-pressed="false"] svg:first-child,
-.theme[aria-pressed="true"] svg:last-child {
-  opacity: 0;
+  width: 38px;
+  translate: none;
 }
 .tabs {
   position: relative;
@@ -151,13 +140,14 @@ aside {
     animation: suggestion-in 150ms ease-out backwards;
   }
   /* Popup positioning uses the trigger's live bounding box. */
-  button:enabled:active:not(nav button, .tabs button, .full, .link, .global, [aria-haspopup], .drop-trigger) {
+  button:enabled:active:not(nav button, .tabs button, .full, .link, .global, .theme, [aria-haspopup], .drop-trigger) {
     scale: 0.96;
   }
-  .theme[aria-pressed="false"] svg:first-child,
-  .theme[aria-pressed="true"] svg:last-child {
-    scale: 0.25;
-    filter: blur(4px);
+  .theme svg {
+    transition: scale 130ms var(--settle);
+    @starting-style {
+      scale: 0.85;
+    }
   }
   .tab-line {
     transition: transform 400ms var(--settle);

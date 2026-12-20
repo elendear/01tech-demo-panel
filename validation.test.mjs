@@ -121,6 +121,7 @@ async function check(colorScheme, en) {
   await numbers.last().fill("7");
   await errors(2);
   await page.keyboard.press("Escape");
+  await click("Сбросить изменения", "Discard changes");
   await el("dialog").waitFor({ state: "detached" });
   await choose(el("header .user"), 3);
   await click("Апрувы", "Approvals");

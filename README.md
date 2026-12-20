@@ -49,6 +49,7 @@ pnpm dev --host 127.0.0.1 --port 5190 --strictPort
 | Вход | [login.tsx](login.tsx), [login.css](login.css) | `node login.test.mjs` |
 | Данные и сохранение | [data.ts](data.ts), [storage.ts](storage.ts) | `node persistence.test.mjs` |
 | Задания и отзыв | `checkTask`, [guide.tsx](guide.tsx), [guide.css](guide.css) | `node guide.test.mjs` |
+| Черновики по ролям, закрытие форм, активные фильтры, форматы ввода и поиск | [main.tsx](main.tsx), [storage.ts](storage.ts) | `node ux.test.mjs` |
 
 ## Проверить изменения
 
@@ -76,5 +77,7 @@ pnpm audit:ui
 ## Публикация и отчёты
 
 Отправка в `main` репозитория [elendear/01tech-demo-panel](https://github.com/elendear/01tech-demo-panel) запускает сборку [01tech-demo на Vercel](https://vercel.com/2nge1/01tech-demo). См. [проверку публикации](docs/development.md#проверка-публикации).
+
+В [UX-аудите по Nielsen Norman Group и Laws of UX](docs/ux-audit.md) собраны результаты повторной проверки и сценарии для воспроизведения.
 
 Предыдущие проверки собраны в отдельных отчётах — [сверка с ТЗ](SPEC-AUDIT.md), [аудит интерфейса](UI-AUDIT.md) и [веб-практики](MODERN-WEB-AUDIT.md).

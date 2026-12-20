@@ -280,7 +280,8 @@ async function verify(colorScheme) {
   assert.ok(await text("Применить").isEnabled());
   await value.fill("1000.01");
   assert.match(await el(".form .preview").innerText(), /Head/);
-  await close();
+  await p.keyboard.press("Escape");
+  await click("Сбросить изменения");
   console.log(colorScheme, "rejection, notification, resubmission, limits OK");
   await reset();
   await click("#4821");

@@ -1,4 +1,11 @@
 export const english: Record<string, string> = {
+  "Закрыть без сохранения?": "Close without saving?",
+  "Введённые данные будут потеряны.": "Your changes will be lost.",
+  "Сбросить изменения": "Discard changes",
+  "Продолжить редактирование": "Keep editing",
+  "Убрать фильтр": "Remove filter",
+  "Проверьте сумму. Пример формата — 1 000,00.": "Check the amount. Example format: 1 000.00.",
+  "Разделяйте тысячи по три цифры, например 1 000,00.": "Group thousands in sets of three digits, e.g. 1 000.00.",
   "печатает…": "is typing…",
   "Непрочитанное сообщение": "Unread message",
   "Новое сообщение от": "New message from",
@@ -12,7 +19,7 @@ export const english: Record<string, string> = {
   "Введите комментарий от 20 символов.": "Enter a comment of at least 20 characters.",
   "Введите сумму.": "Enter an amount.",
   "Укажите количество фриспинов.": "Enter the number of free spins.",
-  "Укажите вейджер от 0.": "Enter a wagering multiplier of at least 0.",
+  "Укажите множитель отыгрыша от 0.": "Enter a wagering multiplier of at least 0.",
   "Укажите целое число дней от 1.": "Enter a whole number of days, at least 1.",
   "Очередь тикетов": "Ticket queue",
   Игроки: "Players",
@@ -268,7 +275,7 @@ export const english: Record<string, string> = {
     "Enter a whole number from 1 to 1,000,000,000.",
   "Введите сумму от 0,01 до 1 000 000 000 с точностью до сотых.":
     "Enter an amount from 0.01 to 1,000,000,000 with up to two decimal places.",
-  "Вейджер, x": "Wagering requirement, x",
+  "Множитель отыгрыша, x": "Wagering multiplier, x",
   "Срок, дней": "Duration, days",
   "Укажите неотрицательный вейджер и целое число дней от 1.":
     "Enter a non-negative wager and at least one full day.",
@@ -290,7 +297,7 @@ export const english: Record<string, string> = {
   сумму: "amount",
   ", чтобы проверить условия апрува.": " to check approval requirements.",
   "Будет применено сразу": "Will apply immediately",
-  "Потребуется апрув ·": "Approval required ·",
+  "Требуется согласование ·": "Approval required ·",
   Тимлид: "Team Lead",
   "· Создана": "· Created",
   Повторить: "Retry",
@@ -476,9 +483,9 @@ export const english: Record<string, string> = {
   "Черновик хранится только в этом браузере до сброса демо. Отправьте отзыв тому, кто пригласил вас на тестирование.":
     "This draft stays in this browser until you reset the demo. Send your feedback to the person who invited you.",
   "Скопировать отзыв": "Copy feedback",
-  "Укажите количество фриспинов, чтобы проверить условия апрува.":
+  "Укажите количество фриспинов, чтобы узнать, нужно ли согласование.":
     "Enter the number of free spins to check approval requirements.",
-  "Укажите сумму, чтобы проверить условия апрува.":
+  "Укажите сумму, чтобы узнать, нужно ли согласование.":
     "Enter the amount to check approval requirements.",
   "Уточните запрос": "Refine your search",
 };

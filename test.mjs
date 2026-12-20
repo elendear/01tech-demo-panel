@@ -87,6 +87,7 @@ try {
     await p.getByText("Отправить на апрув", { exact: true }).isEnabled(),
   );
   await esc();
+  await click("Сбросить изменения");
   await role(1);
   await sel('button[aria-label="Параметры демо"]').click();
   await sel(".demo-tools [role=switch]").click();

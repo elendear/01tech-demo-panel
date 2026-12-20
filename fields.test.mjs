@@ -105,7 +105,8 @@ try {
     const wallet = dialog.getByRole("combobox", { name: "Кошелёк" });
     await choose(wallet, "Бонусный");
     assert.equal(await wallet.innerText(), "Бонусный");
-    await close();
+    await page.keyboard.press("Escape");
+    await click("Сбросить изменения");
     await click("Игроки");
     await click("P-100482");
     for (const action of ["Корректировка", "Выдать бонус"]) {

@@ -128,8 +128,24 @@ function referenceText(text: string) {
       ),
     );
 }
-const match = (v: string, q = "") =>
-  v.toLowerCase().includes(q.trim().toLowerCase());
+function match(v: string, q = "", phone?: string) {
+  const term = q.trim().toLowerCase();
+  return v.toLowerCase().includes(term) ||
+    (!!phone && /^\+?[\d\s]+$/.test(term) &&
+      phone.replace(/\s/g, "").includes(term.replace(/\s/g, "")));
+}
+
+function parseAmount(value: string | number) {
+  const raw = String(value).trim();
+  if (!/^(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,]\d{1,2})?$/.test(raw))
+    return NaN;
+  return Number(raw.replace(/\s/g, "").replace(",", "."));
+}
+
+// Only compare editable fields. Ticket activity and balance updates are external.
+function editorValues({ t, rid, type, wallet, value, reason, text, x, days }) {
+  return JSON.stringify([t?.id, rid, type, wallet, String(value), reason, text, String(x), String(days)]);
+}
 function Tag({ value }) {
   const tr = useTranslate();
   return (
@@ -342,6 +358,7 @@ function Modal({
   children,
   title,
   close,
+  requestDiscard = undefined as (() => void) | undefined,
   small = false,
   player = undefined as Player | undefined,
 }) {
@@ -352,6 +369,7 @@ function Modal({
   async function dismiss() {
     const el = ref.current!;
     if (pending) return;
+    if (requestDiscard) return requestDiscard();
     if (el.dataset.closing) {
       // Route a second Escape to the panel underneath during the exit.
       const previous = el.previousElementSibling;
@@ -526,6 +544,7 @@ function Desk({
   const tr = useTranslate();
   const language = useLanguage();
   const [saved] = state(loadDesk);
+  const [sectionsOpen, setSectionsOpen] = state(false);
   const [guide, setGuide] = state(saved?.guide ?? initialGuide);
   const [startedAt] = state(() => saved?.startedAt ?? Date.now());
   const elapsed = () =>
@@ -557,7 +576,7 @@ function Desk({
     [fail, Fail] = state(saved?.fail ?? false),
     [showTools, setTools] = state(saved?.showTools ?? false),
     [seen, setSeen] = state<number[]>(saved?.seen ?? []),
-    [draft, D] = state<Record<number, string>>(saved?.draft ?? {}),
+    [draft, D] = state<Record<string, string>>(saved?.draft ?? {}),
     [note, N] = state(saved?.note ?? false),
     [extra, E] = state(saved?.extra ?? false),
     [clock, tick] = state(elapsed),
@@ -568,6 +587,7 @@ function Desk({
     } | null>(null),
     [comment, H] = state(saved?.comment ?? ""),
     [form, U] = state<any>(saved?.form ?? {}),
+    [discard, setDiscard] = state<{ leave: () => void } | null>(null),
     [period, Period] = state(saved?.period ?? ""),
     [status, Status] = state(saved?.status ?? ""),
     [updated, setUpdated] = state(() => saved?.updated ?? date().slice(-5)),
@@ -694,6 +714,7 @@ function Desk({
     if (!keepExpanded) E(false);
   }
   function home(i = 0) {
+    setSectionsOpen(false);
     retry.current = null;
     T("");
     pg(i);
@@ -704,6 +725,7 @@ function Desk({
     tabTo(0);
   }
   function visit(t: Ticket) {
+    setSectionsOpen(false);
     if (retry.current) {
       retry.current = null;
       T("");
@@ -862,7 +884,7 @@ function Desk({
   const queue = groups[tab]
     .filter(
       (t) =>
-        match("#" + t.id + " " + tr(t.title) + " " + playerText(t.p), f.q) &&
+        match("#" + t.id + " " + tr(t.title) + " " + playerText(t.p), f.q, t.p.phone) &&
         ok("Статус", statuses[t.s]) &&
         ok("Приоритет", t.priority) &&
         ok("Категория", t.cat) &&
@@ -1183,7 +1205,7 @@ function Desk({
     if (page === 1) {
       const list = people.filter(
         (p) =>
-          match(playerText(p), f.q) &&
+          match(playerText(p), f.q, p.phone) &&
           ok("KYC", p.kyc) &&
           ok("VIP", p.vip || "Без VIP"),
       );
@@ -1291,8 +1313,8 @@ function Desk({
           match([r.id, r.t.id, r.rid, r.t.p.name, r.t.p.id].join(" "), f.q) &&
           ok("Статус", label(r)) &&
           ok("Инициатор", staff[r.owner]) &&
-          r.amount >= Number(f.min || 0) &&
-          r.amount <= Number(f.max || Infinity),
+          r.amount >= (f.min ? parseAmount(f.min) : 0) &&
+          r.amount <= (f.max ? parseAmount(f.max) : Infinity),
       );
       return (
         <Table
@@ -1402,6 +1424,12 @@ function Desk({
   const selected = visibleChecked.filter((t) => !t.p.blocked);
   const excluded = visibleChecked.length - selected.length;
   function listPage() {
+    const hiddenFilters = page === 0 && !extra
+      ? ["Исполнитель", "VIP", "SLA"].filter((key) => f[key])
+      : [];
+    const invalidBounds = page === 3
+      ? ["min", "max"].filter((key) => f[key] && !Number.isFinite(parseAmount(f[key])))
+      : [];
     return (
       <main
         key={page}
@@ -1535,7 +1563,10 @@ function Desk({
                 {["min", "max"].map((k, i) => (
                   <Input
                     key={k}
-                    type="number"
+                    inputMode="decimal"
+                    className="amount-filter"
+                    aria-invalid={invalidBounds.includes(k)}
+                    aria-describedby={invalidBounds.includes(k) ? "amount-error" : undefined}
                     aria-label={tr(i ? "Сумма до" : "Сумма от")}
                     placeholder={tr(i ? "Сумма до" : "Сумма от")}
                     value={f[k] || ""}
@@ -1563,7 +1594,29 @@ function Desk({
               </Button>
             )}
           </div>
-          <Toolbar open={extra}>
+          {!!invalidBounds.length && (
+            <p id="amount-error" role="alert" className="field-error filter-error">
+              {tr("Проверьте сумму. Пример формата — 1 000,00.")}
+            </p>
+          )}
+          <Toolbar open={extra || hiddenFilters.length > 0}>
+            {hiddenFilters.length ? (
+              <div className="row applied-filters">
+                {hiddenFilters.map((key) => {
+                  const label = (key === "VIP" ? "" : tr(key) + " · ") + tr(f[key]);
+                  return (
+                    <Button
+                      key={key}
+                      variant="secondary"
+                      aria-label={tr("Убрать фильтр") + " · " + label}
+                      onClick={() => filter(key, "")}
+                    >
+                      {label} <I.X aria-hidden />
+                    </Button>
+                  );
+                })}
+              </div>
+            ) : (
             <div className="row tools">
               {pick(
                 "Исполнитель",
@@ -1579,6 +1632,7 @@ function Desk({
                 on={switchBrand}
               />
             </div>
+            )}
           </Toolbar>
           <Toolbar open={!!visibleChecked.length}>
             <div className="row tools">
@@ -1648,7 +1702,7 @@ function Desk({
     const choices = tickets.filter((t) => t.p === p);
     if (p.blocked || !choices.length) return;
     const context = ticket?.p === p ? ticket : undefined;
-    U({
+    const initial = {
       p,
       choices,
       chooseTicket: !context && choices.length > 1,
@@ -1662,7 +1716,8 @@ function Desk({
       x: 10,
       days: 7,
       bonus,
-    });
+    };
+    U({ ...initial, original: editorValues(initial) });
     push(bonus ? "Выдать бонус" : "Корректировка", p);
   }
   function actions(p: Player) {
@@ -1744,9 +1799,9 @@ function Desk({
   function workspace(t: Ticket) {
     const p = t.p,
       i = order.indexOf(t),
-      key = t.id * 2 + Number(note),
+      key = role + ":" + (t.id * 2 + Number(note)),
       text = draft[key] || "",
-      write = (v) => D({ ...draft, [key]: v }),
+      write = (v: string) => D((prev) => ({ ...prev, [key]: v })),
       rs = rounds.filter((r) => r.p === p),
       tx = db.tx.filter((x) => x.p === p);
     function submitDraft() {
@@ -2608,11 +2663,13 @@ function Desk({
     );
   }
 
+  const edited = form.original ? editorValues(form) !== form.original :
+    Boolean(form.text || form.value || form.reason || form.rid);
   function editor() {
     const { t, type, value, wallet, rid, reason, text, x, days, bonus } = form,
       p: Player = form.p,
       choices: Ticket[] = form.choices,
-      n = Number(String(value).replace(",", ".")),
+      n = parseAmount(value),
       fs = type === "Фриспины",
       before = wallet === "cash" ? p.cash : p.bonus,
       after =
@@ -2622,7 +2679,6 @@ function Desk({
       validSum =
         n > 0 &&
         n <= 1e9 &&
-        /^\d+([.,]\d{1,2})?$/.test(value) &&
         (!fs || Number.isInteger(n)),
       direct = role > 0 && n <= [0, 100, 1000, Infinity][role],
       cta = direct ? "Применить" : "Отправить на апрув",
@@ -2645,11 +2701,13 @@ function Desk({
             : "Введите сумму."
           : fs
             ? "Введите целое число от 1 до 1 000 000 000."
-            : "Введите сумму от 0,01 до 1 000 000 000 с точностью до сотых.",
+            : /\s/.test(String(value).trim()) && !Number.isFinite(n)
+              ? "Разделяйте тысячи по три цифры, например 1 000,00."
+              : "Введите сумму от 0,01 до 1 000 000 000 с точностью до сотых.",
       wager:
         bonus &&
         (x === "" || !Number.isFinite(+x) || x < 0) &&
-        "Укажите вейджер от 0.",
+        "Укажите множитель отыгрыша от 0.",
       days:
         bonus &&
         (!Number.isSafeInteger(+days) || days < 1) &&
@@ -2818,7 +2876,11 @@ function Desk({
                   type="button"
                   variant="link"
                   className="link"
-                  onClick={() => push("Заявка", dup)}
+                  onClick={() => {
+                    const leave = () => push("Заявка", dup);
+                    if (edited && stack.length > 1) setDiscard({ leave });
+                    else leave();
+                  }}
                 >
                   {tr("Уже есть корректировка №")}
                   {dup.id}
@@ -2828,7 +2890,7 @@ function Desk({
             {bonus && (
               <div className="row">
                 <label>
-                  {tr("Вейджер, x")}
+                  {tr("Множитель отыгрыша, x")}
                   <Input
                     {...field("wager")}
                     type="number"
@@ -2908,14 +2970,14 @@ function Desk({
                 {!validSum
                   ? tr(
                       fs
-                        ? "Укажите количество фриспинов, чтобы проверить условия апрува."
-                        : "Укажите сумму, чтобы проверить условия апрува.",
+                        ? "Укажите количество фриспинов, чтобы узнать, нужно ли согласование."
+                        : "Укажите сумму, чтобы узнать, нужно ли согласование.",
                     )
                   : error || roundError
                     ? ""
                     : direct
                       ? tr("Будет применено сразу")
-                      : tr("Потребуется апрув ·") +
+                      : tr("Требуется согласование ·") +
                         " " +
                         (n > 1000 ? "Head" : tr("Тимлид"))}
               </p>
@@ -2964,24 +3026,31 @@ function Desk({
     if (popup !== "Поиск") return;
     const resize = () => {
       // Reserve the header and input, then allow two lines per result.
-      const rows = Math.floor((window.innerHeight * 0.8 - 180) / 58);
+      const rows = Math.floor((window.innerHeight * 0.8 - 180) / (window.innerWidth < 460 ? 86 : 62));
       setResultLimit(Math.max(1, Math.min(6, rows)));
     };
     resize();
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, [popup]);
-  const results = [
+  const searchItems: {
+    title: string;
+    phone?: string;
+    detail?: string;
+    go: () => void;
+  }[] = popup !== "Поиск" ? [] : [
     ...tickets.map((t) => ({
       title: "#" + t.id + " " + tr(t.title),
       go: () => visit(t),
     })),
     ...people.map((p) => ({
       title: playerText(p),
+      phone: p.phone,
       go: () => push("Игрок", p),
     })),
     ...rounds.map((r) => ({
       title: r.id + " " + r.game,
+      detail: r.p.name + " · " + r.time,
       go: () => push("Раунд", r),
     })),
     ...db.tx
@@ -2990,7 +3059,8 @@ function Desk({
         title: x.id + " " + tr(x.type),
         go: () => push("Транзакция", x),
       })),
-  ].filter((x) => match(x.title, query));
+  ];
+  const results = searchItems.filter((x) => match(x.title, query, x.phone));
   const notice = toast && (
     <div role="status" className="toast" data-timed={!retry.current}>
       {tr(toast)}
@@ -3013,7 +3083,16 @@ function Desk({
       className={dark ? "app dark" : "app"}
       style={{ "--brand": color } as React.CSSProperties}
     >
-      <nav aria-label={tr("Разделы")}>
+      <Button
+        className="sections-toggle flat"
+        variant="ghost"
+        aria-controls="sections"
+        aria-expanded={sectionsOpen}
+        onClick={() => setSectionsOpen(!sectionsOpen)}
+      >
+        {tr("Разделы")} <I.ChevronDown aria-hidden />
+      </Button>
+      <nav id="sections" aria-label={tr("Разделы")}>
         <div className="logo">
           <svg
             width="32"
@@ -3249,6 +3328,11 @@ function Desk({
           title={p.kind}
           player={p.kind === "Игрок" ? p.item : undefined}
           close={back}
+          requestDiscard={
+            edited && (p.kind === "Корректировка" || p.kind === "Выдать бонус")
+              ? () => setDiscard({ leave: back })
+              : undefined
+          }
         >
           {panel(p)}
           {i === stack.length - 1 && notice}
@@ -3264,11 +3348,14 @@ function Desk({
                 autoFocus
                 aria-label={tr("Глобальный поиск")}
                 onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+                  if (e.key === "ArrowDown" && results.length) {
+                    e.preventDefault();
+                    e.currentTarget.closest("dialog")?.querySelector<HTMLButtonElement>(".result")?.focus();
+                  }
                   if (
                     e.key === "Enter" &&
-                    query.trim() &&
-                    !e.nativeEvent.isComposing &&
-                    e.nativeEvent.keyCode !== 229
+                    query.trim()
                   ) {
                     e.preventDefault();
                     e.stopPropagation();
@@ -3297,9 +3384,22 @@ function Desk({
                     query ? "flat full result" : "flat full result suggestion"
                   }
                   style={{ animationDelay: `${index * 30}ms` }}
+                  data-default={index === 0 && !!query.trim()}
+                  onKeyDown={(event) => {
+                    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                    event.preventDefault();
+                    const button = event.currentTarget;
+                    const next = event.key === "ArrowDown" ? button.nextElementSibling :
+                      index ? button.previousElementSibling : button.closest("dialog")?.querySelector("input");
+                    if (next instanceof HTMLElement) next.focus();
+                  }}
                   onClick={x.go}
                 >
-                  <span>{referenceText(x.title)}</span>
+                  <span>
+                    {referenceText(x.title)}
+                    {x.detail && <small className="muted">{x.detail}</small>}
+                  </span>
+                  <Kbd aria-hidden="true" className="end">Enter</Kbd>
                 </Button>
               ))}
             </>
@@ -3330,6 +3430,23 @@ function Desk({
             </div>
           )}
         </Modal>
+      )}
+      {discard && (
+        <ActionDialog
+          title="Закрыть без сохранения?"
+          message={tr("Введённые данные будут потеряны.")}
+          close={() => setDiscard(null)}
+        >
+          <Button variant="outline" onClick={() => {
+            setDiscard(null);
+            discard.leave();
+          }}>
+            {tr("Сбросить изменения")}
+          </Button>
+          <Button className="primary" onClick={() => setDiscard(null)}>
+            {tr("Продолжить редактирование")}
+          </Button>
+        </ActionDialog>
       )}
       {confirm && (
         <ActionDialog

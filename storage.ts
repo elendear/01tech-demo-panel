@@ -25,7 +25,7 @@ export interface Snapshot {
   fail: boolean;
   showTools: boolean;
   seen: number[];
-  draft: Record<number, string>;
+  draft: Record<string, string>;
   note: boolean;
   extra: boolean;
   comment: string;
@@ -98,6 +98,13 @@ export function loadDesk(): Snapshot | null {
       !Array.isArray(saved.stack)
     )
       return null;
+    // Older snapshots stored one draft per ticket and composer mode.
+    // Only the employee selected in that snapshot inherits those drafts.
+    for (const [key, text] of Object.entries(saved.draft ?? {})) {
+      if (!/^\d+$/.test(key)) continue;
+      saved.draft[saved.role + ":" + key] = text;
+      delete saved.draft[key];
+    }
     return restore(saved);
   } catch {
     return null;

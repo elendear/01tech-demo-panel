@@ -74,6 +74,9 @@ export function ThemeButton({
   toggle: () => void;
 }) {
   const language = useLanguage();
+  const hint = language === "en"
+    ? (dark ? "Switch to light theme" : "Switch to dark theme")
+    : (dark ? "Включить светлую тему" : "Включить тёмную тему");
   function switchTheme() {
     const root = document.documentElement;
     root.classList.add("changing-theme");
@@ -83,14 +86,15 @@ export function ThemeButton({
   }
   return (
     <Button
+      type="button"
       variant="ghost"
       className="end flat theme"
+      title={hint}
       aria-label={language === "en" ? "Theme" : "Тема"}
       aria-pressed={dark}
       onClick={switchTheme}
     >
-      <Sun />
-      <Moon />
+      {dark ? <Sun /> : <Moon />}
     </Button>
   );
 }

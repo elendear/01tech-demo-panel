@@ -92,7 +92,7 @@ svg.lucide {
   max-width: 185px;
 }
 
-input[type="number"] {
+input[type="number"], .amount-filter {
   width: 115px;
 }
 textarea {
@@ -640,6 +640,22 @@ dialog::backdrop {
 .form textarea {
   margin: 0;
 }
+.result small {
+  display: block;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.result kbd {
+  display: inline-flex;
+  flex-shrink: 0;
+  visibility: hidden;
+}
+dialog:has(input:focus) .result[data-default="true"], .result:focus {
+  background-color: color-mix(in srgb, var(--brand) 10%, var(--surface));
+}
+dialog:has(input:focus) .result[data-default="true"] kbd, .result:focus kbd {
+  visibility: visible;
+}
 .toast {
   position: fixed;
   bottom: 22px;
@@ -828,6 +844,21 @@ button:not(.link, .flat, .primary, .chosen, .swatch, nav button, .tabs button) {
 }
 .tools {
   flex-wrap: wrap;
+}
+.applied-filters,
+.filter-error {
+  padding: 0 16px 12px;
+}
+.applied-filters {
+  flex-wrap: wrap;
+}
+.applied-filters button {
+  height: 28px;
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+}
+.applied-filters button svg {
+  width: 14px;
+  height: 14px;
 }
 .empty {
   display: grid;
@@ -2050,4 +2081,23 @@ header .global { min-width: 36px; flex-shrink: 1; }
 }
 @media (max-width: 420px) {
   nav .shift-header { flex-basis: 100%; }
+}
+.app .sections-toggle {
+  display: none;
+}
+@media (max-width: 560px) {
+  .app .sections-toggle {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 16px;
+    min-height: 40px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .sections-toggle[aria-expanded="false"] + nav {
+    display: none;
+  }
+  .sections-toggle[aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
 }

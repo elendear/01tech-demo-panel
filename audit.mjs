@@ -174,9 +174,15 @@ try {
     await click("tbody [role=checkbox]");
     await check("bulk");
     await el("tbody [role=checkbox]").first().uncheck();
+    await choose(el('button[aria-label="VIP"]'), "Только VIP");
+    await by("Фильтры");
+    await check("active-filters");
+    await click(".applied-filters button");
     await p.keyboard.press("Control+k");
     if (!(await el("dialog input:focus").count()))
       throw Error("Keyboard search");
+    await el("dialog input").fill("Polar Rush");
+    await check("round-results");
     await el("dialog input").fill("P-100482");
     for (const event of [{ isComposing: true }, { keyCode: 229 }]) {
       await el("dialog input").dispatchEvent("keydown", {
@@ -231,7 +237,10 @@ try {
     await check("invalid");
     await el(".form input[inputmode]").fill("1250");
     await check("threshold");
-    await esc();
+    await p.keyboard.press("Escape");
+    await el(".confirm-actions").waitFor();
+    await check("discard");
+    await by("Сбросить изменения");
     await by("Выдать бонус");
     await check("bonus");
     await esc();
@@ -252,6 +261,9 @@ try {
     await check("zoom-ticket");
     await p.setViewportSize({ width: 320, height: 560 });
     await check("narrow-ticket");
+    await click(".sections-toggle");
+    await check("narrow-sections");
+    await click(".sections-toggle");
     await by("Очередь");
     await check("narrow-queue");
     await by("#4821");
