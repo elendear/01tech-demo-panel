@@ -1,4 +1,5 @@
 export const english: Record<string, string> = {
+  "печатает…": "is typing…",
   "Введите рабочую почту.": "Enter your work email.",
   "Проверьте адрес почты.": "Check your email address.",
   "Введите пароль.": "Enter your password.",

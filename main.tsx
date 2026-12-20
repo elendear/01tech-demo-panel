@@ -1,4 +1,10 @@
-import { useTranslate, LanguageProvider, LanguageSwitch } from "@/language";
+import {
+  useLanguage,
+  useTranslate,
+  LanguageProvider,
+  LanguageSwitch,
+} from "@/language";
+import { deliverReplies, scheduleReply, templates } from "./playerReplies";
 import {
   loadDesk,
   saveDesk,
@@ -64,7 +70,7 @@ import {
   providers,
   games,
   date,
-  templates,
+  money,
   Ticket,
   Player,
   Request,
@@ -93,10 +99,6 @@ const pages = [
     "Заметки",
     "Аудит",
   ];
-const decimal = new Intl.NumberFormat("ru-RU", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 const playerTabs = [
   "Обзор",
   "Кошелёк",
@@ -107,7 +109,6 @@ const playerTabs = [
   "Заметки",
   "Аудит",
 ];
-const money = (n: number, p: Player) => p.unit + "\u00a0" + decimal.format(n);
 type Round = Data["rounds"][number];
 const cents = (value: number) => Math.round(value * 100);
 const difference = (r: Round) => (cents(r.win) - cents(r.paid)) / 100;
@@ -523,6 +524,7 @@ function Desk({
   logout: () => void;
 }) {
   const tr = useTranslate();
+  const language = useLanguage();
   const [saved] = state(loadDesk);
   const [guide, setGuide] = state(saved?.guide ?? initialGuide);
   const [startedAt] = state(() => saved?.startedAt ?? Date.now());
@@ -609,6 +611,12 @@ function Desk({
       window.removeEventListener("storage", reset);
     };
   }, []);
+  useEffect(() => {
+    if (deliverReplies(db, Date.now())) {
+      set({ ...db });
+      setUpdated(date().slice(-5));
+    }
+  }, [clock, db]);
   useEffect(() => {
     if (toast && !retry.current) {
       const id = setTimeout(() => T(""), 3300);
@@ -1697,7 +1705,10 @@ function Desk({
       if (!text.trim()) return;
       run(() => {
         record(t, note ? "Заметка" : "Ответ", text, note ? "note" : "reply");
-        if (!note) checkTask({ kind: "reply", ticket: t });
+        if (!note) {
+          scheduleReply(db, t, text);
+          checkTask({ kind: "reply", ticket: t });
+        }
         write("");
       });
     }
@@ -1819,7 +1830,9 @@ function Desk({
                   <time>{m.time}</time>
                 </div>
                 {(m.kind === "player" || m.kind === "system"
-                  ? tr(m.text)
+                  ? language === "en" && m.en
+                    ? m.en
+                    : tr(m.text)
                   : m.text
                 )
                   .split(/(R-\d+|TX-\d+|№\d+)/)
@@ -1852,6 +1865,11 @@ function Desk({
                   })}
               </div>
             ))}
+            {!!t.pendingReplies?.length && (
+              <span className="muted typing">
+                {p.name} {tr("печатает…")}
+              </span>
+            )}
           </div>
           <section>
             <div className="row">

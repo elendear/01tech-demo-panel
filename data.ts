@@ -22,15 +22,22 @@ export const roles = ["Саппорт L1", "Саппорт L2", "Тимлид", 
     "Solar Drift",
     "Hidden Tides",
   ];
-export const templates = [
-  "Уточните, пожалуйста, дату, время и сумму операции.",
-  "Мы начали проверку и сообщим вам о результате в этом чате.",
-  "Корректировка выполнена. Средства зачислены на ваш баланс. Спасибо за ожидание!",
-  "Дождитесь, пожалуйста, окончания проверки документов. Мы сообщим, когда она завершится.",
-  "К сожалению, условия акции не выполнены, поэтому начислить бонус не получится.",
-];
-export const date = (n = 0) =>
-  new Date(Date.now() - n * 60000)
+const decimal = new Intl.NumberFormat("ru-RU", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+export const money = (n: number, p: Player) =>
+  p.unit + "\u00a0" + decimal.format(n);
+type Message = {
+  who: string;
+  time: string;
+  text: string;
+  en?: string;
+  kind: string;
+};
+export const date = (n = 0) => formatDate(Date.now() - n * 60000);
+export const formatDate = (timestamp: number) =>
+  new Date(timestamp)
     .toLocaleString("ru-RU", {
       day: "2-digit",
       month: "2-digit",
@@ -170,6 +177,7 @@ export function seed() {
         0, 0,
       ][i],
       updated: date(2 + i * 4),
+      pendingReplies: [] as { due: number; text: string; en: string }[],
       feed: [
         {
           who: p.name,
@@ -185,7 +193,7 @@ export function seed() {
             "Здравствуйте! Помогите, пожалуйста, с вопросом «" + title + "».",
           kind: "player",
         },
-      ],
+      ] as Message[],
     };
   });
   const rounds = players.flatMap((p) =>
