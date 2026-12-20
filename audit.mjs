@@ -170,7 +170,7 @@ try {
     await p.keyboard.press("Enter");
     await el(".workspace").waitFor();
     await by("Очередь");
-    await click(".tools .primary");
+    await by("Фильтры");
     await click("tbody [role=checkbox]");
     await check("bulk");
     await el("tbody [role=checkbox]").first().uncheck();

@@ -169,11 +169,8 @@ aside {
   .toast[data-timed="true"] {
     animation: toast-out 150ms ease-out 3150ms forwards;
   }
-  .tools .primary[aria-expanded] svg:last-child {
+  .filter-toggle svg {
     transition: rotate 250ms var(--settle);
-  }
-  .tools .primary[aria-expanded="true"] svg:last-child {
-    rotate: 180deg;
   }
   .spinning {
     animation: spin 400ms linear;

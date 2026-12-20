@@ -41,9 +41,11 @@ try {
     await click(".tabs button:nth-of-type(2)");
     await check(".tab-line", "transform");
     await click(".tabs button:first-of-type");
-    await click(".tools .primary");
+    const filters = p.getByRole("button", { name: "Фильтры", exact: true });
+    await filters.click();
+    await check(".filter-toggle svg", "rotate");
     await check(".expand:first-of-type + .expand, .tools + .expand", "height");
-    await click(".tools .primary");
+    await filters.click();
     await click(".theme");
     await check(".theme svg", "scale");
     await click(".theme");

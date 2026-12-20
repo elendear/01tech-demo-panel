@@ -42,7 +42,14 @@ try {
   await mark(6);
   await mark(3, true);
   await check([3, 4, 5, 6]);
-  await click(".tools .primary");
+  const filters = p.getByRole("button", { name: "Фильтры", exact: true });
+  assert.equal(await filters.getAttribute("aria-expanded"), "false");
+  assert.equal(
+    await filters.evaluate((button) => button.classList.contains("primary")),
+    false,
+  );
+  await filters.click();
+  assert.equal(await filters.getAttribute("aria-expanded"), "true");
   await choose(el('button[aria-label="SLA"]'), "Просрочено");
   await check([]);
   assert.equal(await boxes.count(), 2);

@@ -131,6 +131,18 @@ textarea::placeholder {
   border-color: transparent;
   font-weight: 620;
 }
+.filter-toggle {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  border: none;
+}
+.filter-toggle:enabled:hover,
+.filter-toggle[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ink) 12%, var(--surface));
+}
+.filter-toggle[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
 .end {
   margin-left: auto;
 }
@@ -1908,7 +1920,7 @@ input[type="number"]::-webkit-outer-spin-button {
   .tickets .tools:first-child {
     grid-template-columns: minmax(0, 365px) 146px 164px 194px minmax(108px, 1fr) 150px;
   }
-  .tickets .tools:first-child .primary:last-child {
+  .tickets .tools:first-child .filter-toggle:last-child {
     grid-column: 5 / 7;
   }
   .players .tools:first-child {

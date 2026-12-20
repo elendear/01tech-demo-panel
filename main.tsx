@@ -1489,8 +1489,8 @@ function Desk({
                 {pick("Приоритет", priorities, "Все приоритеты")}
                 {pick("Категория", cats, "Все категории")}
                 <Button
-                  variant="default"
-                  className="end primary"
+                  variant="secondary"
+                  className="end filter-toggle"
                   aria-expanded={extra}
                   onClick={() => E(!extra)}
                 >
