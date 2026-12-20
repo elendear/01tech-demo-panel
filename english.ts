@@ -1,5 +1,8 @@
 export const english: Record<string, string> = {
   "печатает…": "is typing…",
+  "Непрочитанное сообщение": "Unread message",
+  "Новое сообщение от": "New message from",
+  "Скрыть уведомление": "Dismiss notification",
   "Введите рабочую почту.": "Enter your work email.",
   "Проверьте адрес почты.": "Check your email address.",
   "Введите пароль.": "Enter your password.",

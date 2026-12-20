@@ -93,14 +93,23 @@ const responses: Record<string, (db: Data, t: Ticket) => Reply> = {
 
 export const templates = Object.keys(responses);
 
-export function scheduleReply(db: Data, t: Ticket, message: string) {
+export function scheduleReply(
+  db: Data,
+  t: Ticket,
+  message: string,
+  recipient: number,
+) {
   const template = templates.find(
     (s) => message.includes(s) || message.includes(english[s]),
   );
   if (!template) return;
   // Existing sessions may predate simulated replies.
   const queue = (t.pendingReplies ??= []);
-  queue.push({ due: Date.now() + 2500, ...responses[template](db, t) });
+  queue.push({
+    due: Date.now() + 2500,
+    recipient,
+    ...responses[template](db, t),
+  });
 }
 
 export function deliverReplies(db: Data, now: number) {
@@ -108,9 +117,17 @@ export function deliverReplies(db: Data, now: number) {
   for (const t of db.tickets) {
     const queue = t.pendingReplies;
     while (queue?.length && queue[0].due <= now) {
-      const { due, text, en } = queue.shift()!;
+      const { due, text, en, recipient } = queue.shift()!;
       t.updated = formatDate(due);
       t.feed.push({ who: t.p.name, time: t.updated, kind: "player", text, en });
+      // Older drafts in storage have no recipient. The author is in the audit log.
+      const owner =
+        recipient ??
+        db.audit.find((a) => a.t === t && a.action === "Ответ")?.actor;
+      if (owner !== undefined) {
+        t.unreadReplies ??= {};
+        t.unreadReplies[owner] = { index: t.feed.length - 1, receivedAt: due };
+      }
       changed = true;
     }
   }

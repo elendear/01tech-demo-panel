@@ -1647,6 +1647,71 @@ th [role="checkbox"] {
   display: grid;
   gap: 16px;
 }
+.ticket-number {
+  position: relative;
+}
+.unread-dot {
+  position: absolute;
+  left: calc(100% + 5px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--link);
+}
+td .unread-title {
+  font-weight: 720;
+}
+.reply-alert {
+  position: fixed;
+  top: 76px;
+  right: 24px;
+  width: min(396px, calc(100vw - 48px));
+  z-index: 5;
+}
+.reply-notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  width: 100%;
+  height: auto;
+  padding: 12px 14px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.45;
+  background: var(--tint);
+}
+.reply-alert .reply-notice {
+  border: 1px solid var(--neutral-fill);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 94%, var(--ink));
+  box-shadow: 0 6px 24px #0002;
+}
+.reply-alert .row {
+  padding-right: 28px;
+}
+.dismiss-reply {
+  position: absolute;
+  top: 7px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--subtle);
+}
+.reply-notice code {
+  color: var(--link);
+}
+.reply-notice .muted {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.reply-notice:hover {
+  background: color-mix(in srgb, var(--brand) 18%, var(--surface));
+}
 .news {
   display: flex;
   gap: 14px;

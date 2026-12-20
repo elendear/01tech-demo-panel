@@ -177,7 +177,16 @@ export function seed() {
         0, 0,
       ][i],
       updated: date(2 + i * 4),
-      pendingReplies: [] as { due: number; text: string; en: string }[],
+      pendingReplies: [] as {
+        due: number;
+        text: string;
+        en: string;
+        recipient?: number;
+      }[],
+      unreadReplies: {} as Record<
+        number,
+        { index: number; receivedAt: number }
+      >,
       feed: [
         {
           who: p.name,

@@ -552,6 +552,7 @@ function Desk({
     [popup, P] = state(saved?.popup ?? ""),
     [query, Q] = state(saved?.query ?? ""),
     [toast, T] = state(""),
+    [dismissedAt, dismissReply] = state(0),
     [busy, B] = state(false),
     [fail, Fail] = state(saved?.fail ?? false),
     [showTools, setTools] = state(saved?.showTools ?? false),
@@ -612,11 +613,12 @@ function Desk({
     };
   }, []);
   useEffect(() => {
-    if (deliverReplies(db, Date.now())) {
-      set({ ...db });
-      setUpdated(date().slice(-5));
-    }
-  }, [clock, db]);
+    const delivered = deliverReplies(db, Date.now());
+    const read = ticket?.unreadReplies?.[role];
+    if (read) delete ticket.unreadReplies[role];
+    if (delivered || read) set({ ...db });
+    if (delivered) setUpdated(date().slice(-5));
+  }, [clock, db, ticket, role]);
   useEffect(() => {
     if (toast && !retry.current) {
       const id = setTimeout(() => T(""), 3300);
@@ -1063,8 +1065,42 @@ function Desk({
   );
   const count = requests.filter((r) => r.status === "Ожидает").length,
     unread = requests.filter((r) => r.owner === role && r.unread),
+    unreadTickets = tickets
+      .filter((t) => t !== ticket && t.unreadReplies?.[role])
+      .sort(
+        (a, b) =>
+          b.unreadReplies[role].receivedAt - a.unreadReplies[role].receivedAt,
+      ),
     notificationCount =
-      unread.length + (seen.includes(role) ? 0 : updates.length);
+      unreadTickets.length +
+      unread.length +
+      (seen.includes(role) ? 0 : updates.length);
+  const latest = unreadTickets[0];
+  const receivedAt = latest?.unreadReplies[role].receivedAt;
+  const showReply =
+    receivedAt > dismissedAt && startedAt + clock * 1000 < receivedAt + 6000;
+
+  function replyNotice(t: Ticket) {
+    const message = t.feed[t.unreadReplies[role].index];
+    return (
+      <Button
+        key={t.id}
+        variant="ghost"
+        className="flat reply-notice"
+        onClick={() => visit(t)}
+      >
+        <span className="row">
+          <strong>
+            {tr("Новое сообщение от")} {t.p.name}
+          </strong>
+          <code className="end">#{t.id}</code>
+        </span>
+        <span className="muted">
+          {language === "en" ? message.en : message.text}
+        </span>
+      </Button>
+    );
+  }
   function listing() {
     if (page === 0)
       return (
@@ -1111,8 +1147,20 @@ function Desk({
                 toggleRow(t.id, (details.event as MouseEvent).shiftKey)
               }
             />,
-            <code>#{t.id}</code>,
-            <b>{tr(t.title)}</b>,
+            <code className="ticket-number">
+              #{t.id}
+              {t.unreadReplies?.[role] && (
+                <span
+                  className="unread-dot"
+                  role="img"
+                  aria-label={tr("Непрочитанное сообщение")}
+                  title={tr("Непрочитанное сообщение")}
+                />
+              )}
+            </code>,
+            <b className={t.unreadReplies?.[role] ? "unread-title" : undefined}>
+              {tr(t.title)}
+            </b>,
             name(t.p),
             t.p.brand,
             t.cat,
@@ -1706,7 +1754,7 @@ function Desk({
       run(() => {
         record(t, note ? "Заметка" : "Ответ", text, note ? "note" : "reply");
         if (!note) {
-          scheduleReply(db, t, text);
+          scheduleReply(db, t, text, role);
           checkTask({ kind: "reply", ticket: t });
         }
         write("");
@@ -3257,6 +3305,7 @@ function Desk({
             </>
           ) : (
             <div className="inbox">
+              {unreadTickets.map(replyNotice)}
               {unread.map((r) => (
                 <Button
                   variant="outline"
@@ -3327,6 +3376,21 @@ function Desk({
         </ActionDialog>
       )}
       {!stack.length && notice}
+      <div role="status" className="reply-alert">
+        {showReply && !stack.length && !popup && !confirm && !shift.paused && (
+          <>
+            {replyNotice(latest)}
+            <Button
+              variant="ghost"
+              className="flat dismiss-reply"
+              aria-label={tr("Скрыть уведомление")}
+              onClick={() => dismissReply(Date.now())}
+            >
+              <I.X />
+            </Button>
+          </>
+        )}
+      </div>
     </div>
   );
 }
