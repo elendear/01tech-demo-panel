@@ -1,7 +1,7 @@
 {
   "headers": [
     {
-      "source": "/(case\\.pdf|demo\\.mp4)",
+      "source": "/(case\\.pdf|case-en\\.pdf|demo\\.mp4)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex" },
         { "key": "Content-Disposition", "value": "inline" }

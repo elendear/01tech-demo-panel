@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-const materials = ["case.pdf", "demo.mp4"];
+const materials = ["case.pdf", "case-en.pdf", "demo.mp4"];
 
 export default defineConfig({
   plugins: [
@@ -17,7 +17,7 @@ export default defineConfig({
         });
       },
       generateBundle() {
-        // Publish only the two recruiter files, keeping their public URLs stable.
+        // Publish only the listed recruiter files, keeping their public URLs stable.
         for (const fileName of materials) {
           const file = new URL(
             `./output/telegram/01tech-support-${fileName}`,
