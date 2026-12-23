@@ -1,0 +1,14 @@
+Hi! I’d like to share Invest Support, my interactive prototype for a brokerage support team.
+
+The 38-second demo follows an agent investigating a missing €640 credit after a client sold SAP shares. The PDF explains how I designed the workflow, from checking the order to getting a second person to approve the adjustment.
+
+Video demo — https://invest-support.vercel.app/demo-en.mp4
+Case study — https://invest-support.vercel.app/case-en.pdf
+
+Try the prototype on a computer
+https://invest-support.vercel.app/
+
+Email — igor@example.com
+Password — Demo-4821
+
+Click RU in the top bar to switch to English and open ticket #4821 to follow the video. All clients and transactions are simulated.

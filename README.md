@@ -2,6 +2,13 @@
 
 Прототип рабочего места брокерской поддержки. В одной очереди собраны обращения клиентов по торговым операциям, пополнениям, выводу средств, комиссиям и проверке документов. [Кейс о расчётах по ордеру SAP](docs/case-study.md) показывает путь от тикета до аудита.
 
+[Открыть прототип](https://invest-support.vercel.app/)
+
+| Язык | Кейс | Видеодемо · 38 секунд |
+| --- | --- | --- |
+| Русский | [PDF](https://invest-support.vercel.app/case-ru.pdf) | [MP4](https://invest-support.vercel.app/demo-ru.mp4) |
+| English | [PDF](https://invest-support.vercel.app/case-en.pdf) | [MP4](https://invest-support.vercel.app/demo-en.mp4) |
+
 | Для входа | Данные |
 | --- | --- |
 | Логин | `igor@example.com` |
