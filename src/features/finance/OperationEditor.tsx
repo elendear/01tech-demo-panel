@@ -15,17 +15,34 @@ import {
 } from "@/src/domain/finance";
 import { useDesk } from "@/src/app/useDeskModel";
 
-export default function OperationEditor() {
+import type { ReactNode } from "react";
+import { Modal } from "@/src/shared/Dialogs";
+import { formKey } from "@/src/app/storage";
+import { usePanelDraft } from "@/src/app/useDeskPersistence";
+import { editorValues } from "./operationForm";
+
+export default function OperationEditor({ children }: { children: ReactNode }) {
   const tr = useTranslate();
   const {
-    editor: { form, setForm, edited, setDiscard },
+    editor: { form: initial, startedAt, setDiscard },
+    composer: { setDraftError },
     session: { role },
     data: { db, requests, orders },
     actions: { run, busy },
     activity: { record, checkTask },
     dialogs: { ask },
-    navigation: { setStack, push, stack },
+    navigation: { setStack, push, stack, back },
   } = useDesk();
+  const [form, setForm] = usePanelDraft(
+    formKey,
+    initial,
+    db,
+    startedAt,
+    setDraftError,
+  );
+  const edited = form.original
+    ? editorValues(form) !== form.original
+    : Boolean(form.text || form.value || form.reason || form.orderId);
   const { t, type, value, orderId, reason, text } = form,
     p: Client = form.p,
     choices: Ticket[] = form.choices,
@@ -110,168 +127,178 @@ export default function OperationEditor() {
         ),
     });
   return (
-    <Validation errors={errors}>
-      {({ field, message, validate }) => (
-        <form
-          className="form"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!busy && !p.blocked && validate()) submit();
-          }}
-        >
-          <h2>
-            {p.name} ·{" "}
-            <span className="identifier">
-              {form.chooseTicket ? p.id : "#" + t.id}
-            </span>
-          </h2>
-          {form.chooseTicket && (
-            <label>
-              {tr("Тикет")}
-              <Select
-                {...field("ticket")}
-                name="Тикет"
-                placeholder="Выберите обращение"
-                value={t ? String(t.id) : ""}
-                options={choices.map((x) => String(x.id))}
-                labels={Object.fromEntries(
-                  choices.map((x) => [x.id, "#" + x.id + " · " + tr(x.title)]),
-                )}
-                on={(id) =>
-                  update(
-                    "t",
-                    choices.find((x) => x.id === Number(id)),
-                  )
-                }
-              />
-              {message("ticket")}
-            </label>
-          )}
-          <div className="fields">
-            <label>
-              {tr("Направление")}
-              <Select
-                name="Направление"
-                options={["Начисление", "Списание"]}
-                value={type}
-                on={(v) => update("type", v)}
-              />
-            </label>
-            <label>
-              {tr("Ордер")}
-              <Select
-                {...field("order")}
-                searchable
-                name="Ордер"
-                label="Без привязки к ордеру"
-                options={clientOrders.map((r) => r.id)}
-                labels={Object.fromEntries(
-                  clientOrders.map((r) => [
-                    r.id,
-                    r.id + " · " + r.symbol + " × " + r.quantity,
-                  ]),
-                )}
-                value={orderId}
-                on={(v) => update("orderId", v)}
-              />
-              {message("order")}
-            </label>
-
-            <label>
-              {tr("Сумма,") + " " + p.unit}
-              <Input
-                {...field("amount")}
-                inputMode="decimal"
-                placeholder={tr("0,00")}
-                value={value}
-                onChange={(e) => update("value", e.target.value)}
-              />
-              {message("amount")}
-            </label>
-            {dup && (
-              <Button
-                type="button"
-                variant="link"
-                className="link"
-                onClick={() => {
-                  const leave = () => push("Заявка", dup);
-                  if (edited && stack.length > 1) setDiscard({ leave });
-                  else leave();
-                }}
-              >
-                {tr("Уже есть корректировка №")}
-                {dup.id}
-              </Button>
-            )}
-          </div>
-          <label>
-            {tr("Причина")}
-            <Select
-              {...field("reason")}
-              name="Причина"
-              placeholder="Выберите причину"
-              options={[
-                "Ошибка расчётов",
-                "Ошибка пополнения",
-                "Компенсация",
-                "Возврат комиссии",
-                "Другое",
-              ]}
-              value={reason}
-              on={(v) => update("reason", v)}
-            />
-            {message("reason")}
-          </label>
-          <label>
-            {tr("Комментарий")} {tr("· минимум 20 символов")}
-            <Textarea
-              {...field("comment")}
-              value={text}
-              placeholder={tr("Комментарий от 20 символов")}
-              onChange={(e) => update("text", e.target.value)}
-            />
-            {message("comment")}
-          </label>
-          {text.trim().length < 20 && (
-            <small>
-              {tr("Осталось ввести символов —")} {20 - text.trim().length}
-            </small>
-          )}
-          <div className="preview" aria-live="polite">
-            <b>
-              {tr("Доступно")} ·{" "}
-              <span className="identifier">
-                {money(before, p)}
-                {validSum && !error && !orderError && " → " + money(after, p)}
-              </span>
-            </b>
-            {error && !field("amount")["aria-invalid"] && (
-              <span className="danger" role="alert">
-                {tr(error)}
-              </span>
-            )}
-            <p>
-              {!validSum
-                ? tr("Укажите сумму, чтобы узнать, нужно ли согласование.")
-                : error || orderError
-                  ? ""
-                  : direct
-                    ? tr("Будет применено сразу")
-                    : tr("Требуется согласование ·") +
-                      " " +
-                      (needsHead(n) ? "Head" : tr("Тимлид"))}
-            </p>
-          </div>
-          <Button
-            variant="default"
-            className={positive ? "primary positive" : "primary"}
-            type="submit"
+    <Modal
+      title="Корректировка"
+      close={back}
+      requestDiscard={edited ? () => setDiscard({ leave: back }) : undefined}
+    >
+      <Validation errors={errors}>
+        {({ field, message, validate }) => (
+          <form
+            className="form"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!busy && !p.blocked && validate()) submit();
+            }}
           >
-            {tr(cta)}
-          </Button>
-        </form>
-      )}
-    </Validation>
+            <h2>
+              {p.name} ·{" "}
+              <span className="identifier">
+                {form.chooseTicket ? p.id : "#" + t.id}
+              </span>
+            </h2>
+            {form.chooseTicket && (
+              <label>
+                {tr("Тикет")}
+                <Select
+                  {...field("ticket")}
+                  name="Тикет"
+                  placeholder="Выберите обращение"
+                  value={t ? String(t.id) : ""}
+                  options={choices.map((x) => String(x.id))}
+                  labels={Object.fromEntries(
+                    choices.map((x) => [
+                      x.id,
+                      "#" + x.id + " · " + tr(x.title),
+                    ]),
+                  )}
+                  on={(id) =>
+                    update(
+                      "t",
+                      choices.find((x) => x.id === Number(id)),
+                    )
+                  }
+                />
+                {message("ticket")}
+              </label>
+            )}
+            <div className="fields">
+              <label>
+                {tr("Направление")}
+                <Select
+                  name="Направление"
+                  options={["Начисление", "Списание"]}
+                  value={type}
+                  on={(v) => update("type", v)}
+                />
+              </label>
+              <label>
+                {tr("Ордер")}
+                <Select
+                  {...field("order")}
+                  searchable
+                  name="Ордер"
+                  label="Без привязки к ордеру"
+                  options={clientOrders.map((r) => r.id)}
+                  labels={Object.fromEntries(
+                    clientOrders.map((r) => [
+                      r.id,
+                      r.id + " · " + r.symbol + " × " + r.quantity,
+                    ]),
+                  )}
+                  value={orderId}
+                  on={(v) => update("orderId", v)}
+                />
+                {message("order")}
+              </label>
+
+              <label>
+                {tr("Сумма,") + " " + p.unit}
+                <Input
+                  {...field("amount")}
+                  inputMode="decimal"
+                  placeholder={tr("0,00")}
+                  value={value}
+                  onChange={(e) => update("value", e.target.value)}
+                />
+                {message("amount")}
+              </label>
+              {dup && (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="link"
+                  onClick={() => {
+                    const leave = () => push("Заявка", dup);
+                    if (edited && stack.length > 1) setDiscard({ leave });
+                    else leave();
+                  }}
+                >
+                  {tr("Уже есть корректировка №")}
+                  {dup.id}
+                </Button>
+              )}
+            </div>
+            <label>
+              {tr("Причина")}
+              <Select
+                {...field("reason")}
+                name="Причина"
+                placeholder="Выберите причину"
+                options={[
+                  "Ошибка расчётов",
+                  "Ошибка пополнения",
+                  "Компенсация",
+                  "Возврат комиссии",
+                  "Другое",
+                ]}
+                value={reason}
+                on={(v) => update("reason", v)}
+              />
+              {message("reason")}
+            </label>
+            <label>
+              {tr("Комментарий")} {tr("· минимум 20 символов")}
+              <Textarea
+                {...field("comment")}
+                value={text}
+                placeholder={tr("Комментарий от 20 символов")}
+                onChange={(e) => update("text", e.target.value)}
+              />
+              {message("comment")}
+            </label>
+            {text.trim().length < 20 && (
+              <small>
+                {tr("Осталось ввести символов —")} {20 - text.trim().length}
+              </small>
+            )}
+            <div className="preview" aria-live="polite">
+              <b>
+                {tr("Доступно")} ·{" "}
+                <span className="identifier">
+                  {money(before, p)}
+                  {validSum && !error && !orderError && " → " + money(after, p)}
+                </span>
+              </b>
+              {error && !field("amount")["aria-invalid"] && (
+                <span className="danger" role="alert">
+                  {tr(error)}
+                </span>
+              )}
+              <p>
+                {!validSum
+                  ? tr("Укажите сумму, чтобы узнать, нужно ли согласование.")
+                  : error || orderError
+                    ? ""
+                    : direct
+                      ? tr("Будет применено сразу")
+                      : tr("Требуется согласование ·") +
+                        " " +
+                        (needsHead(n) ? "Head" : tr("Тимлид"))}
+              </p>
+            </div>
+            <Button
+              variant="default"
+              className={positive ? "primary positive" : "primary"}
+              type="submit"
+            >
+              {tr(cta)}
+            </Button>
+          </form>
+        )}
+      </Validation>
+      {children}
+    </Modal>
   );
 }

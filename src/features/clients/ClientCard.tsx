@@ -104,7 +104,7 @@ export default function ClientCard({
             )}
           </p>
         ) : n === 6 ? (
-          p.notes.map((x, i) => (
+          p.notes.map((x, i, notes) => (
             <div key={i} className="note msg client-note">
               <span>{referenceText(tr(x.text))}</span>
               <Button
@@ -116,7 +116,9 @@ export default function ClientCard({
                 onClick={() =>
                   run(
                     () => {
-                      x.pinned = !x.pinned;
+                      // A reply in another tab can prepend notes during the delay.
+                      const note = p.notes[p.notes.length - notes.length + i];
+                      if (note?.text === x.text) note.pinned = !x.pinned;
                     },
                     x.pinned ? "Заметка откреплена" : "Заметка закреплена",
                   )

@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import { date, Data } from "@/src/domain/data";
+import { date } from "@/src/domain/data";
+
+import type { Commit } from "./deskStore";
 
 export function useActions(
-  db: Data,
-  set: (db: Data) => void,
+  commit: Commit,
   setUpdated: (s: string) => void,
   savedFail: boolean,
 ) {
@@ -27,21 +28,24 @@ export function useActions(
     setToast("");
     retry.current = null;
     setTimeout(() => {
-      setBusy(false);
       if (fail && !again) {
+        setBusy(false);
         setFail(false);
         retry.current = () => run(fn, msg, true);
         setToast("Не удалось выполнить действие");
         return;
       }
-      const error = fn();
-      if (error) {
-        setToast(error);
-        return;
-      }
-      setUpdated(date().slice(-5));
-      set({ ...db });
-      setToast(msg);
+      commit(() => {
+        setBusy(false);
+        const error = fn();
+        if (error) {
+          setToast(error);
+          return false;
+        }
+        setUpdated(date().slice(-5));
+        setToast(msg);
+        return true;
+      });
     }, 380);
   }
 

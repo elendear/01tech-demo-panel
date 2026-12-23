@@ -1,15 +1,10 @@
 import { canManageTeam } from "@/src/domain/permissions";
 import React from "react";
+import { createDeskStore } from "./deskStore";
 import { useTranslate } from "@/src/shared/language";
-import {
-  loadDesk,
-  snapshotKey,
-  type Sort,
-  type Panel,
-} from "@/src/app/storage";
+import { type Sort, type Panel } from "@/src/app/storage";
 import { useState, useEffect, useRef, createContext, useContext } from "react";
 import {
-  seed,
   staff,
   statuses,
   date,
@@ -34,15 +29,18 @@ import { editorValues } from "@/src/features/finance/operationForm";
 export function useDeskModel() {
   const tr = useTranslate();
 
-  const [saved] = useState(loadDesk);
+  const [store] = useState(createDeskStore);
+  const { db, saved, startedAt, commit } = store;
+  const { revision, failed } = React.useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+  );
   const [sectionsOpen, setSectionsOpen] = useState(false);
-  const [startedAt] = useState(() => saved?.startedAt ?? Date.now());
 
   const [clock] = useState(() => createClock(startedAt));
-  const [drafts] = useState(() => createDraftStore(saved?.draft));
+  const [drafts] = useState(() => createDraftStore(store.legacy));
   const [draftError, setDraftError] = useState(false);
-  const [db, set] = useState(() => saved?.db ?? seed()),
-    [page, setPage] = useState(saved?.page ?? 0),
+  const [page, setPage] = useState(saved?.page ?? 0),
     [ticket, focus] = useState<Ticket | null>(saved?.ticket ?? null),
     [role, setRole] = useState(saved?.role ?? 1),
     [color, setColor] = useState(saved?.color ?? "#64a6ff"),
@@ -54,7 +52,6 @@ export function useDeskModel() {
     [cursor, setCursor] = useState(saved?.cursor ?? -1),
     [stack, setStack] = useState<Panel[]>(saved?.stack ?? []),
     [popup, setPopup] = useState(saved?.popup ?? ""),
-    [query, setQuery] = useState(saved?.query ?? ""),
     [dismissedAt, dismissReply] = useState(0),
     [showTools, setTools] = useState(saved?.showTools ?? false),
     [seen, setSeen] = useState<number[]>(saved?.seen ?? []),
@@ -80,19 +77,12 @@ export function useDeskModel() {
     stack,
     setPopup,
   );
-  const actions = useActions(db, set, setUpdated, saved?.fail ?? false);
+  const actions = useActions(commit, setUpdated, saved?.fail ?? false);
   const { busy, fail, retry, run, clearRetry } = actions;
-  useReplies(db, ticket, role, set, setUpdated);
+  useReplies(db, ticket, role, commit, setUpdated, revision);
   useEffect(() => {
-    const reset = (e: StorageEvent) => {
-      if (e.key === snapshotKey && e.newValue === null) location.reload();
-    };
-    window.addEventListener("storage", reset);
     const loadTimer = setTimeout(() => setLoading(false), 380);
-    return () => {
-      clearTimeout(loadTimer);
-      window.removeEventListener("storage", reset);
-    };
+    return () => clearTimeout(loadTimer);
   }, []);
   const [shift, setShift] = useState(
     () =>
@@ -175,39 +165,34 @@ export function useDeskModel() {
   const [sort, setSort] = useState<Sort>(
     saved?.sort ?? { column: 9, direction: 1 },
   );
-  const storageFailed = useDeskPersistence(
-    {
-      db,
-      startedAt,
-      guide,
-      shift,
-      anchor: anchor.current,
-      page,
-      ticket,
-      role,
-      color,
-      tab,
-      filters,
-      checked,
-      cursor,
-      stack,
-      popup,
-      query,
-      fail,
-      showTools,
-      seen,
+  const storageFailed = useDeskPersistence({
+    startedAt,
+    guide,
+    shift,
+    anchor: anchor.current,
+    page,
+    ticket,
+    role,
+    color,
+    tab,
+    filters,
+    checked,
+    cursor,
+    stack,
+    popup,
+    fail,
+    showTools,
+    seen,
 
-      note,
-      extra,
-      comment,
-      form,
-      period,
-      status,
-      updated,
-      sort,
-    },
-    saved?.draft,
-  );
+    note,
+    extra,
+    comment,
+    form,
+    period,
+    status,
+    updated,
+    sort,
+  });
   const { groups, queue, visibleChecked, toggleRow, order, ok } = useQueue({
     tickets,
     role,
@@ -235,7 +220,6 @@ export function useDeskModel() {
     }
   }, [ticket, loading]);
   function lookup() {
-    setQuery("");
     setPopup("Поиск");
   }
 
@@ -315,11 +299,9 @@ export function useDeskModel() {
     setForm({ ...initial, original: editorValues(initial) });
     push("Корректировка", p);
   }
-  const edited = form.original
-    ? editorValues(form) !== form.original
-    : Boolean(form.text || form.value || form.reason || form.orderId);
 
   return {
+    commit,
     clock,
     session: { role, setRole, color, setColor },
     data: { db, tickets, people, orders, requests, logs },
@@ -376,10 +358,10 @@ export function useDeskModel() {
       extra,
       setExtra,
     },
-    editor: { form, setForm, edited, comment, setComment, discard, setDiscard },
+    editor: { form, comment, discard, setDiscard, startedAt },
     profile: { period, setPeriod, status, setStatus },
     composer: { drafts, setDraftError, note, setNote },
-    dialogs: { popup, setPopup, query, setQuery, confirm, ask },
+    dialogs: { popup, setPopup, confirm, ask },
     display: {
       loading,
       setLoading,
@@ -387,7 +369,7 @@ export function useDeskModel() {
       setUpdated,
       showTools,
       setTools,
-      storageFailed: storageFailed || draftError,
+      storageFailed: storageFailed || draftError || failed,
     },
   };
 }

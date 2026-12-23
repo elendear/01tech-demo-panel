@@ -10,6 +10,9 @@ import { Tag } from "@/src/shared/format";
 import { Reconciliation } from "@/src/features/orders/Reconciliation";
 import { useDesk } from "@/src/app/useDeskModel";
 
+import { reviewKey } from "@/src/app/storage";
+import { usePanelDraft } from "@/src/app/useDeskPersistence";
+
 export default function RequestPanel({ request: r }: { request: Request }) {
   const tr = useTranslate();
   const {
@@ -17,10 +20,18 @@ export default function RequestPanel({ request: r }: { request: Request }) {
     session: { role },
     dialogs: { ask },
     actions: { run },
-    editor: { comment, setComment },
+    editor: { comment: initial, startedAt },
+    composer: { setDraftError },
     activity: { record, checkTask },
     navigation: { setStack, visit, push },
   } = useDesk();
+  const [comment, setComment] = usePanelDraft(
+    reviewKey,
+    initial,
+    db,
+    startedAt,
+    setDraftError,
+  );
   const rd = orders.find((x) => x.id === r.orderId),
     why = approvalBlock(role, r);
   const approvalError =

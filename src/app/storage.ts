@@ -20,14 +20,13 @@ export interface Snapshot {
   cursor: number;
   stack: Panel[];
   popup: string;
-  query: string;
   fail: boolean;
   showTools: boolean;
   seen: number[];
   draft?: Record<string, string>;
   note: boolean;
   extra: boolean;
-  comment: string;
+  comment?: string;
   form: Record<string, unknown>;
   period: string;
   status: string;
@@ -56,7 +55,9 @@ export function savePreference(name: string, value: unknown) {
 
 // The database comes first. Forms, panels and journal entries refer to the
 // same entities, so serializing them as separate objects would break updates.
-export function saveDesk(snapshot: Snapshot) {
+export type Database = Pick<Snapshot, "db" | "startedAt">;
+
+export function saveDesk(snapshot: Database) {
   try {
     const seen = new WeakMap<object, number>();
     let next = 0;
@@ -69,15 +70,16 @@ export function saveDesk(snapshot: Snapshot) {
       return value;
     });
     localStorage.setItem(snapshotKey, raw);
-    return true;
+    return raw;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function loadDesk(): Snapshot | null {
+export function decodeDesk(
+  raw: string | null,
+): (Database & Partial<Snapshot>) | null {
   try {
-    const raw = localStorage.getItem(snapshotKey);
     if (!raw) return null;
     const saved: Snapshot = JSON.parse(raw);
     const entities: object[] = [];
@@ -94,25 +96,83 @@ export function loadDesk(): Snapshot | null {
     if (
       !Number.isFinite(saved.startedAt) ||
       !Array.isArray(saved.db?.tickets) ||
-      !Array.isArray(saved.stack)
+      (saved.stack !== undefined && !Array.isArray(saved.stack))
     )
       return null;
-    // Older snapshots stored one draft per ticket and composer mode.
-    // Only the employee selected in that snapshot inherits those drafts.
-    const legacy = saved.draft ?? {};
-    for (const [key, text] of Object.entries(legacy)) {
-      if (!/^\d+$/.test(key)) continue;
-      legacy[saved.role + ":" + key] = text;
-      delete legacy[key];
-    }
     return restore(saved);
   } catch {
     return null;
   }
 }
 
+// Tab-local views contain references to shared entities, never copies of their histories.
+export type View = Omit<Snapshot, "db" | "draft">;
+export const viewKey = prefix + "view";
+export const draftPrefix = prefix + "draft.";
+export const formKey = prefix + "adjustment";
+export const reviewKey = prefix + "review";
+
+export function encodeView(value: unknown) {
+  return JSON.stringify(value, (_, v) => {
+    if (!v || typeof v !== "object" || !Object.hasOwn(v, "id")) return v;
+    const table =
+      "feed" in v
+        ? "tickets"
+        : "owner" in v
+          ? "requests"
+          : "cash" in v
+            ? "clients"
+            : "symbol" in v
+              ? "orders"
+              : "tx";
+    return { $table: table, key: v.id };
+  });
+}
+
+export function readView<T>(
+  key: string,
+  db: Data,
+  startedAt: number,
+  fallback: T,
+): T {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return fallback;
+    const saved = JSON.parse(raw, (_, v) => {
+      if (!v?.$table) return v;
+      const item = db[v.$table].find(
+        (item: { id: unknown }) => item.id === v.key,
+      );
+      if (!item) throw Error("Missing desk item");
+      return item;
+    });
+    return saved.startedAt === startedAt ? saved.value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeView(key: string, startedAt: number, value: unknown) {
+  try {
+    sessionStorage.setItem(key, encodeView({ startedAt, value }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearView() {
+  try {
+    for (const key of Object.keys(sessionStorage))
+      if (key.startsWith(prefix)) sessionStorage.removeItem(key);
+  } catch {
+    // Storage may be unavailable in this tab.
+  }
+}
+
 export function resetDemo() {
   try {
+    clearView();
     const keys = Object.keys(localStorage).filter((key) =>
       key.startsWith(prefix),
     );

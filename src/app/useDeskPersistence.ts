@@ -1,31 +1,72 @@
-import React from "react";
-import { saveDesk, savePreference, type Snapshot } from "@/src/app/storage";
-import { useState, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { Data } from "@/src/domain/data";
+import {
+  savePreference,
+  readView,
+  writeView,
+  viewKey,
+  formKey,
+  reviewKey,
+  type View,
+} from "./storage";
 
-export function useDeskPersistence(
-  snapshot: Snapshot,
-  legacyDrafts?: Snapshot["draft"],
-) {
+export function useDeskPersistence(view: View) {
   const [failed, setFailed] = useState(false);
-  const previous = useRef<Snapshot | null>(null);
-  React.useLayoutEffect(() => {
-    // The database root changes on each domain write. Ignore purely visual state.
+  const previous = useRef<View | null>(null);
+  useLayoutEffect(() => {
     const last = previous.current;
     if (
       last &&
-      (Object.keys(snapshot) as (keyof Snapshot)[]).every((k) =>
-        Object.is(last[k], snapshot[k]),
+      (Object.keys(view) as (keyof View)[]).every((k) =>
+        Object.is(last[k], view[k]),
       )
     )
       return;
-    // Keep the old snapshot intact if migration failed, e.g. due to a full disk.
-    if (!last && legacyDrafts && !savePreference("drafts", legacyDrafts)) {
-      if (!failed) setFailed(true);
-      return;
+    previous.current = view;
+    const { startedAt, guide, color, shift, role, stack } = view;
+    const editing = stack.some((p) => p.kind === "Корректировка");
+    const reviewing = stack.some((p) => p.kind === "Заявка");
+    let ok = writeView(viewKey, startedAt, {
+      ...view,
+      form: editing ? view.form : undefined,
+      comment: reviewing ? view.comment : undefined,
+      popup: view.popup === "Поиск" ? "" : view.popup,
+    });
+    try {
+      if (!editing) sessionStorage.removeItem(formKey);
+      if (!reviewing) sessionStorage.removeItem(reviewKey);
+    } catch {
+      ok = false;
     }
-    previous.current = snapshot;
-    const nextFailed = !saveDesk(snapshot);
-    if (failed !== nextFailed) setFailed(nextFailed);
+    if (
+      !last ||
+      last.guide !== guide ||
+      last.color !== color ||
+      last.shift !== shift ||
+      last.role !== role
+    )
+      ok =
+        savePreference("progress", { startedAt, guide, color, shift, role }) &&
+        ok;
+    setFailed(!ok);
   });
   return failed;
+}
+
+// Only the mounted panel subscribes to typing. Reload restores its small draft.
+export function usePanelDraft<T>(
+  key: string,
+  initial: T,
+  db: Data,
+  startedAt: number,
+  setError: (failed: boolean) => void,
+) {
+  const [value, setValue] = useState(() =>
+    readView(key, db, startedAt, initial),
+  );
+  function update(next: T) {
+    setValue(next);
+    setError(!writeView(key, startedAt, next));
+  }
+  return [value, update] as const;
 }

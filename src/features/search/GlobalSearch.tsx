@@ -11,13 +11,12 @@ import { useDesk } from "@/src/app/useDeskModel";
 export default function GlobalSearch() {
   const tr = useTranslate();
   const {
-    dialogs: { popup, query, setQuery },
     data: { tickets, people, orders, db },
     navigation: { visit, push },
   } = useDesk();
+  const [query, setQuery] = useState("");
   const [resultLimit, setResultLimit] = useState(6);
   React.useLayoutEffect(() => {
-    if (popup !== "Поиск") return;
     const resize = () => {
       // Reserve the header and input, then allow two lines per result.
       const rows = Math.floor(
@@ -28,35 +27,32 @@ export default function GlobalSearch() {
     resize();
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
-  }, [popup]);
+  }, []);
   const searchItems: {
     title: string;
     phone?: string;
     detail?: string;
     go: () => void;
-  }[] =
-    popup !== "Поиск"
-      ? []
-      : [
-          ...tickets.map((t) => ({
-            title: "#" + t.id + " " + tr(t.title),
-            go: () => visit(t),
-          })),
-          ...people.map((p) => ({
-            title: clientText(p),
-            phone: p.phone,
-            go: () => push("Клиент", p),
-          })),
-          ...orders.map((r) => ({
-            title: [r.id, r.symbol, r.exchange, tr(r.side)].join(" "),
-            detail: r.p.name + " · " + r.time,
-            go: () => push("Ордер", r),
-          })),
-          ...db.tx.map((x) => ({
-            title: x.id + " " + tr(x.type),
-            go: () => push("Транзакция", x),
-          })),
-        ];
+  }[] = [
+    ...tickets.map((t) => ({
+      title: "#" + t.id + " " + tr(t.title),
+      go: () => visit(t),
+    })),
+    ...people.map((p) => ({
+      title: clientText(p),
+      phone: p.phone,
+      go: () => push("Клиент", p),
+    })),
+    ...orders.map((r) => ({
+      title: [r.id, r.symbol, r.exchange, tr(r.side)].join(" "),
+      detail: r.p.name + " · " + r.time,
+      go: () => push("Ордер", r),
+    })),
+    ...db.tx.map((x) => ({
+      title: x.id + " " + tr(x.type),
+      go: () => push("Транзакция", x),
+    })),
+  ];
   const results = searchItems.filter((x) => match(x.title, query, x.phone));
   return (
     <>

@@ -44,7 +44,7 @@ export default function Desk({
     dialogs: { setPopup, popup, confirm, ask },
     inbox: { unread, unreadTickets, latest, dismissedAt, dismissReply },
     shift: { checkpoint, shift },
-    editor: { edited, discard, setDiscard },
+    editor: { discard, setDiscard },
   } = model;
   const receivedAt = latest?.unreadReplies[role].receivedAt;
   useEffect(() => {
@@ -116,7 +116,7 @@ export default function Desk({
         );
       }
       default:
-        return <OperationEditor />;
+        return null;
     }
   }
   const notice = toast && (
@@ -155,22 +155,23 @@ export default function Desk({
           )}
           {ticket ? <TicketWorkspace ticket={ticket} /> : <ListPage />}
         </div>
-        {stack.map((p, i) => (
-          <Modal
-            key={i + p.kind}
-            title={p.kind}
-            client={p.kind === "Клиент" ? p.item : undefined}
-            close={back}
-            requestDiscard={
-              edited && p.kind === "Корректировка"
-                ? () => setDiscard({ leave: back })
-                : undefined
-            }
-          >
-            {panel(p)}
-            {i === stack.length - 1 && notice}
-          </Modal>
-        ))}
+        {stack.map((p, i) =>
+          p.kind === "Корректировка" ? (
+            <OperationEditor key={i + p.kind}>
+              {i === stack.length - 1 && notice}
+            </OperationEditor>
+          ) : (
+            <Modal
+              key={i + p.kind}
+              title={p.kind}
+              client={p.kind === "Клиент" ? p.item : undefined}
+              close={back}
+            >
+              {panel(p)}
+              {i === stack.length - 1 && notice}
+            </Modal>
+          ),
+        )}
         {popup && (
           <Modal
             small={popup !== guideTitle}
@@ -193,7 +194,10 @@ export default function Desk({
                     variant="outline"
                     key={r.id}
                     onClick={() => {
-                      r.unread = false;
+                      model.commit(() => {
+                        r.unread = false;
+                        return true;
+                      });
                       visit(r.t);
                     }}
                   >
