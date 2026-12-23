@@ -8,7 +8,11 @@ const server = await preview({
 });
 const b = await chromium.launch({ channel: "chrome" });
 try {
-  const p = await b.newPage({ reducedMotion: "reduce", colorScheme: "light" });
+  const p = await b.newPage({
+    locale: "ru-RU",
+    reducedMotion: "reduce",
+    colorScheme: "light",
+  });
   p.setDefaultTimeout(4500);
   const el = (s) => p.locator(s),
     click = (s) => p.getByText(s, { exact: true }).last().click();
@@ -16,7 +20,10 @@ try {
   p.on("pageerror", (e) => errors.push(e.message));
   const submit = async (s) => {
     await click(s);
-    await click("Подтвердить");
+    await p
+      .locator("dialog[open] .confirm-actions button.primary")
+      .last()
+      .click();
     await el("dialog").first().waitFor({ state: "detached" });
   };
   await p.goto("http://127.0.0.1:4191");
@@ -78,7 +85,10 @@ try {
   assert.match(await el("aside").innerText(), /982,10/);
   assert.match(await el(".feed").innerText(), /Заявка одобрена/);
   await click("Сбросить демо");
-  await click("Подтвердить");
+  await p
+    .locator("dialog[open] .confirm-actions button.primary")
+    .last()
+    .click();
   await el(".app:not(.dark) tbody").waitFor();
   await click("#4821");
   assert.match(await el("aside").innerText(), /342,10/);

@@ -36,11 +36,11 @@ export function ClientSummary({ client: p }: { client: Client }) {
       <div className="balance">
         <span>
           {tr("Доступно")}
-          <Amount value={money(p.cash, p)} />
+          <Amount value={tr(money(p.cash, p))} />
         </span>
         <span>
           {tr("Портфель")}
-          <Amount value={money(portfolioValue(p), p)} />
+          <Amount value={tr(money(portfolioValue(p), p))} />
         </span>
       </div>
       {p.blocked && (

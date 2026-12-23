@@ -11,6 +11,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (let pass = 0; pass < 3; pass++) {
     const page = await browser.newPage({
+      locale: "ru-RU",
       viewport: { width: 1440, height: 900 },
       reducedMotion: "reduce",
     });

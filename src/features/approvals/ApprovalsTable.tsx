@@ -1,3 +1,4 @@
+import { recordHref } from "@/src/app/routes";
 import { useTranslate } from "@/src/shared/language";
 import { staff, roles } from "@/src/domain/data";
 import { approvalStatus } from "@/src/domain/permissions";
@@ -64,6 +65,7 @@ export default function ApprovalsTable() {
         r.time,
         <Tag value={approvalStatus(role, r)} />,
       ])}
+      href={(i) => recordHref(3, "request", list[i].id)}
       open={(i) => push("Заявка", list[i])}
     />
   );

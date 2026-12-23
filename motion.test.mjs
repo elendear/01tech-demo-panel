@@ -9,6 +9,7 @@ const server = await preview({
 try {
   for (const reducedMotion of ["no-preference", "reduce"]) {
     const p = await browser.newPage({
+      locale: "ru-RU",
       reducedMotion,
       viewport: { width: 1280, height: 820 },
     });
@@ -44,7 +45,10 @@ try {
     const filters = p.getByRole("button", { name: "Фильтры", exact: true });
     await filters.click();
     await check(".filter-toggle svg", "rotate");
-    await check(".expand:first-of-type + .expand, .tools + .expand", "height");
+    await check(
+      ".expand:first-of-type + .expand, .tools + .expand",
+      "transform",
+    );
     await filters.click();
     await click(".theme");
     await check(".theme svg", "scale");

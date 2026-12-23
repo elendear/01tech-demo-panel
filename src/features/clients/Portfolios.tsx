@@ -1,3 +1,4 @@
+import { recordHref } from "@/src/app/routes";
 import { useDesk } from "@/src/app/useDeskModel";
 import { money, type Client } from "@/src/domain/data";
 import { portfolioValue, positions } from "@/src/domain/portfolio";
@@ -6,11 +7,11 @@ import { useTranslate } from "@/src/shared/language";
 import { Table } from "@/src/shared/Table";
 import { ClientIdentity } from "./ClientIdentity";
 
-function result(n: number, p: Client) {
+function result(n: number, p: Client, tr: ReturnType<typeof useTranslate>) {
   return (
     <code className={n < 0 ? "danger" : "good"}>
       {n > 0 ? "+" : ""}
-      {money(n, p)}
+      {tr(money(n, p))}
     </code>
   );
 }
@@ -21,10 +22,10 @@ export function Positions({ client: p }: { client: Client }) {
   return (
     <>
       <h2>
-        {tr("Портфель")} · {money(portfolioValue(p), p)}
+        {tr("Портфель")} · {tr(money(portfolioValue(p), p))}
       </h2>
       <p>
-        {tr("Свободные средства")} · {money(p.cash, p)}
+        {tr("Свободные средства")} · {tr(money(p.cash, p))}
       </p>
       <Table
         heads={["Тикер", "Кол-во", "Средняя", "Цена", "Стоимость", "P&L"]}
@@ -43,7 +44,7 @@ export function Positions({ client: p }: { client: Client }) {
           money(x.average, p),
           money(x.price, p),
           money(x.value, p),
-          result(x.pnl, p),
+          result(x.pnl, p, tr),
         ])}
       />
       <p className="muted">
@@ -56,6 +57,7 @@ export function Positions({ client: p }: { client: Client }) {
 }
 
 export function Portfolios() {
+  const tr = useTranslate();
   const {
     data: { people },
     queueState: { f, ok },
@@ -94,8 +96,9 @@ export function Portfolios() {
         symbols.join(" · "),
         money(p.cash, p),
         money(value, p),
-        result(pnl, p),
+        result(pnl, p, tr),
       ])}
+      href={(i) => recordHref(4, "client", list[i].p.id) + "&clientTab=3"}
       open={(i) => push("Клиент", list[i].p, 3)}
     />
   );

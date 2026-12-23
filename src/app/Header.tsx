@@ -83,6 +83,7 @@ export default function Header({
             title={tr("Сбросить демо")}
             onClick={() =>
               ask({
+                label: "Сбросить демо",
                 text: "Сбросить демо и удалить изменения?",
                 go: resetDemo,
               })

@@ -1,3 +1,4 @@
+import { recordHref } from "@/src/app/routes";
 import { useTranslate } from "@/src/shared/language";
 import { staff, roles } from "@/src/domain/data";
 import { amount } from "@/src/domain/finance";
@@ -64,6 +65,8 @@ export default function AuditTable() {
         ...(showAmount ? [l.operation ? amount(l.operation) : "—"] : []),
         l.t.p.name,
       ])}
+      linkColumn={4}
+      href={(i) => recordHref(0, "ticket", list[i].t.id)}
       open={(i) => openAudit(list[i])}
     />
   );

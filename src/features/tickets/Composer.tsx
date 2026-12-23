@@ -63,15 +63,19 @@ export function Composer({
         {({ field, message, validate }) => (
           <>
             <Textarea
+              name={note ? "internal-note" : "reply"}
+              autoComplete="off"
               {...field("draft")}
               aria-label={tr(note ? "Внутренняя заметка" : "Ответ клиенту")}
               className={note ? "note" : ""}
               value={text}
-              placeholder={tr(
-                note
-                  ? "Видно только сотрудникам"
-                  : "Enter — отправить, Shift+Enter — новая строка",
-              )}
+              placeholder={
+                tr(
+                  note
+                    ? "Видно только сотрудникам"
+                    : "Enter — отправить, Shift+Enter — новая строка",
+                ) + "…"
+              }
               onChange={(e) => write(e.target.value)}
               onKeyDown={(e) => {
                 if (

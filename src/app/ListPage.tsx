@@ -83,6 +83,9 @@ export default function ListPage() {
           (key) => f[key] && !Number.isFinite(parseAmount(f[key])),
         )
       : [];
+  const reversed =
+    page === 3 && !!f.min && !!f.max && parseAmount(f.min) > parseAmount(f.max);
+  if (reversed) invalidBounds.push("min", "max");
   return (
     <main
       key={page}
@@ -93,7 +96,9 @@ export default function ListPage() {
       }
     >
       <div className="row title">
-        <h1>{tr(pages[page])}</h1>
+        <h1 id="main-content" tabIndex={-1}>
+          {tr(pages[page])}
+        </h1>
         <span className="total">
           {
             [
@@ -151,16 +156,21 @@ export default function ListPage() {
           <label className="search">
             <I.Search />
             <Input
-              placeholder={tr(
-                [
-                  "Поиск по тикетам",
-                  "Имя, ID, email или телефон",
-                  "Ордер, тикер или клиент",
-                  "Заявка, тикет или клиент",
-                  "Клиент, счёт или тикер",
-                  "Детали или тикет",
-                ][page],
-              )}
+              name="list-search"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={
+                tr(
+                  [
+                    "Поиск по тикетам",
+                    "Имя, ID, email или телефон",
+                    "ID, тикер, клиент",
+                    "Заявка, тикет или клиент",
+                    "Клиент, счёт или тикер",
+                    "Детали или тикет",
+                  ][page],
+                ) + "…"
+              }
               aria-label={tr("Поиск ·") + " " + tr(pages[page])}
               value={f.q || ""}
               onChange={(e) => filter("q", e.target.value)}
@@ -214,6 +224,8 @@ export default function ListPage() {
               {["min", "max"].map((k, i) => (
                 <Input
                   key={k}
+                  name={k}
+                  autoComplete="off"
                   inputMode="decimal"
                   className="amount-filter"
                   aria-invalid={invalidBounds.includes(k)}
@@ -221,7 +233,7 @@ export default function ListPage() {
                     invalidBounds.includes(k) ? "amount-error" : undefined
                   }
                   aria-label={tr(i ? "Сумма до" : "Сумма от")}
-                  placeholder={tr(i ? "Сумма до" : "Сумма от")}
+                  placeholder={tr(i ? "Сумма до" : "Сумма от") + "…"}
                   value={f[k] || ""}
                   onChange={(e) => filter(k, e.target.value)}
                 />
@@ -253,7 +265,11 @@ export default function ListPage() {
             role="alert"
             className="field-error filter-error"
           >
-            {tr("Проверьте сумму. Пример формата — 1 000,00.")}
+            {tr(
+              reversed
+                ? "Минимальная сумма больше максимальной. Измените одну из границ."
+                : "Проверьте сумму. Пример формата — 1 000,00.",
+            )}
           </p>
         )}
         <Toolbar open={extra || hiddenFilters.length > 0}>
@@ -323,7 +339,7 @@ export default function ListPage() {
           <Skeleton
             className="skeleton"
             role="status"
-            aria-label={tr("Загрузка данных")}
+            aria-label={tr("Загрузка данных…")}
           />
         ) : (
           <Listing />

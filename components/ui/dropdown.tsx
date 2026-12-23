@@ -99,6 +99,9 @@ export function Select({
               <div className="drop-search">
                 <Search />
                 <C.Input
+                  spellCheck={false}
+                  name={"search-" + (name || label)}
+                  autoComplete="off"
                   placeholder={tr("Поиск…")}
                   aria-label={tr("Поиск ·") + " " + tr(name || label)}
                 />

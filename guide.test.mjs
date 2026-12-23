@@ -11,6 +11,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const colorScheme of ["dark", "light"]) {
     const p = await browser.newPage({
+      locale: "ru-RU",
       colorScheme,
       reducedMotion: colorScheme === "dark" ? "no-preference" : "reduce",
       viewport: { width: 1280, height: 768 },
@@ -25,7 +26,10 @@ try {
     const role = (i) => choose(el("header .user"), i);
     const submit = async (label) => {
       await click(label);
-      await click("Подтвердить");
+      await p
+        .locator("dialog[open] .confirm-actions button.primary")
+        .last()
+        .click();
       await el("dialog").first().waitFor({ state: "detached" });
     };
     const advance = async (step) => {
@@ -140,13 +144,24 @@ try {
     await click("Заявка одобрена");
     await advance(7);
     assert.match(await panel.innerText(), /Все задания выполнены/);
+    for (const step of [2, 3, 5]) {
+      await el(".guide-list button")
+        .nth(step - 1)
+        .click();
+      await bar.getByText("Дальше").waitFor();
+      assert.equal(await bar.getByText("Снять отметку").count(), 0);
+      await menu();
+    }
     await p.setViewportSize({ width: 320, height: 560 });
     await check();
     await el(".guide-list button").first().click();
     await check();
     await p.setViewportSize({ width: 1280, height: 768 });
     await click("Сбросить демо");
-    await click("Подтвердить");
+    await p
+      .locator("dialog[open] .confirm-actions button.primary")
+      .last()
+      .click();
     await bar.getByText("Начать демо").waitFor();
     await click("Начать демо");
     assert.match(await bar.innerText(), /Начало смены/);

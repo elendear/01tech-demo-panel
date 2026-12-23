@@ -35,6 +35,7 @@ export interface Snapshot {
 }
 
 const prefix = "invest-desk.v1.";
+export const feedbackKey = prefix + "feedback";
 export const snapshotKey = prefix + "desk";
 export function readPreference<T>(name: string, fallback: T): T {
   try {
@@ -173,6 +174,7 @@ export function clearView() {
 export function resetDemo() {
   try {
     clearView();
+    history.replaceState(null, "", location.pathname);
     const keys = Object.keys(localStorage).filter((key) =>
       key.startsWith(prefix),
     );

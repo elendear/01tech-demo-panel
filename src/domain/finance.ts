@@ -33,7 +33,9 @@ export function operationError(
   if (p.blocked) return "Счёт заблокирован. Финансовые операции запрещены.";
   const balance = p.cash;
   if (type === "Списание" && cents(balance) < cents(amount))
-    return tr("Недостаточно средств. Доступно") + " " + money(balance, p) + ".";
+    return (
+      tr("Недостаточно средств. Доступно") + " " + tr(money(balance, p)) + "."
+    );
   if (!orderId) return "";
   const rd = orders.find((x) => x.id === orderId && x.p === p);
   if (!rd || difference(rd) <= 0) return "Нет расхождения по ордеру.";
@@ -43,7 +45,7 @@ export function operationError(
     return (
       tr("Осталось зачислить по ордеру —") +
       " " +
-      money(difference(rd), p) +
+      tr(money(difference(rd), p)) +
       "."
     );
   return "";

@@ -18,13 +18,13 @@ import { useDesk } from "@/src/app/useDeskModel";
 import type { ReactNode } from "react";
 import { Modal } from "@/src/shared/Dialogs";
 import { formKey } from "@/src/app/storage";
-import { usePanelDraft } from "@/src/app/useDeskPersistence";
+import { usePanelDraft, useUnsaved } from "@/src/app/useDeskPersistence";
 import { editorValues } from "./operationForm";
 
 export default function OperationEditor({ children }: { children: ReactNode }) {
   const tr = useTranslate();
   const {
-    editor: { form: initial, startedAt, setDiscard },
+    editor: { form: initial, startedAt, setDiscard, unsaved },
     composer: { setDraftError },
     session: { role },
     data: { db, requests, orders },
@@ -43,6 +43,7 @@ export default function OperationEditor({ children }: { children: ReactNode }) {
   const edited = form.original
     ? editorValues(form) !== form.original
     : Boolean(form.text || form.value || form.reason || form.orderId);
+  useUnsaved(unsaved, "Корректировка", edited);
   const { t, type, value, orderId, reason, text } = form,
     p: Client = form.p,
     choices: Ticket[] = form.choices,
@@ -80,12 +81,17 @@ export default function OperationEditor({ children }: { children: ReactNode }) {
   const submit = () =>
     ask({
       positive,
+      label: direct
+        ? type === "Списание"
+          ? "Списать средства"
+          : "Зачислить средства"
+        : "Отправить заявку",
       text:
         tr(cta) +
         " · " +
         tr(type) +
         " " +
-        money(n, p) +
+        tr(money(n, p)) +
         " · " +
         p.name +
         " · " +
@@ -206,9 +212,11 @@ export default function OperationEditor({ children }: { children: ReactNode }) {
               <label>
                 {tr("Сумма,") + " " + p.unit}
                 <Input
+                  name="amount"
+                  autoComplete="off"
                   {...field("amount")}
                   inputMode="decimal"
-                  placeholder={tr("0,00")}
+                  placeholder={tr("0,00") + "…"}
                   value={value}
                   onChange={(e) => update("value", e.target.value)}
                 />
@@ -251,9 +259,11 @@ export default function OperationEditor({ children }: { children: ReactNode }) {
             <label>
               {tr("Комментарий")} {tr("· минимум 20 символов")}
               <Textarea
+                name="adjustment-comment"
+                autoComplete="off"
                 {...field("comment")}
                 value={text}
-                placeholder={tr("Комментарий от 20 символов")}
+                placeholder={tr("Комментарий от 20 символов") + "…"}
                 onChange={(e) => update("text", e.target.value)}
               />
               {message("comment")}
@@ -267,8 +277,11 @@ export default function OperationEditor({ children }: { children: ReactNode }) {
               <b>
                 {tr("Доступно")} ·{" "}
                 <span className="identifier">
-                  {money(before, p)}
-                  {validSum && !error && !orderError && " → " + money(after, p)}
+                  {tr(money(before, p))}
+                  {validSum &&
+                    !error &&
+                    !orderError &&
+                    " → " + tr(money(after, p))}
                 </span>
               </b>
               {error && !field("amount")["aria-invalid"] && (

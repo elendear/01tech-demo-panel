@@ -72,7 +72,7 @@ export default function Desk({
           <code className="end">#{t.id}</code>
         </span>
         <span className="muted">
-          {language === "en" ? message.en : message.text}
+          {language === "en" ? tr(message.en ?? message.text) : message.text}
         </span>
       </Button>
     );
@@ -94,7 +94,7 @@ export default function Desk({
             <h2>
               <span className="identifier">{x.id}</span> · {tr(x.type)}
             </h2>
-            <code>{money(x.sum, x.p)}</code> · {tr(x.method)} ·{" "}
+            <code>{tr(money(x.sum, x.p))}</code> · {tr(x.method)} ·{" "}
             <code>EXT-{x.id}</code>
             {linked && (
               <p>
@@ -109,9 +109,9 @@ export default function Desk({
             )}
             <h3>{tr("Хронология")}</h3>
             <p>
-              {x.time} {tr("· Создана")}
+              {tr(x.time)} {tr("· Создана")}
             </p>
-            {x.time} · <Tag value={x.status} />
+            {tr(x.time)} · <Tag value={x.status} />
           </>
         );
       }
@@ -141,12 +141,23 @@ export default function Desk({
         className={dark ? "app dark" : "app"}
         style={{ "--desk-accent": color } as React.CSSProperties}
       >
+        <a
+          href="#main-content"
+          className="skip"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById("main-content")?.focus();
+          }}
+        >
+          {tr("Перейти к содержимому")}
+        </a>
         <Sidebar />
         <div className="body">
           <Header dark={dark} toggle={toggle} logout={logout} />
           {(guide.view === "active" ||
             (guide.view === "welcome" && !page && !ticket)) && (
             <GuideBar
+              requests={model.data.requests}
               guide={guide}
               update={setGuide}
               role={role}
@@ -162,10 +173,15 @@ export default function Desk({
             </OperationEditor>
           ) : (
             <Modal
-              key={i + p.kind}
+              key={i + p.kind + p.item.id}
               title={p.kind}
               client={p.kind === "Клиент" ? p.item : undefined}
               close={back}
+              requestDiscard={
+                p.kind === "Заявка"
+                  ? () => model.editor.protect(back, p.kind)
+                  : undefined
+              }
             >
               {panel(p)}
               {i === stack.length - 1 && notice}
@@ -232,7 +248,19 @@ export default function Desk({
             >
               {tr("Сбросить изменения")}
             </Button>
-            <Button className="primary" onClick={() => setDiscard(null)}>
+            <Button
+              className="primary"
+              onClick={() => {
+                setDiscard(null);
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLTextAreaElement>(
+                      "dialog:last-of-type .decision textarea",
+                    )
+                    ?.focus(),
+                );
+              }}
+            >
               {tr("Продолжить редактирование")}
             </Button>
           </ActionDialog>
@@ -261,7 +289,7 @@ export default function Desk({
                 confirm.go();
               }}
             >
-              {tr("Подтвердить")}
+              {tr(confirm.label)}
             </Button>
           </ActionDialog>
         )}

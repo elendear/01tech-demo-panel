@@ -1,3 +1,4 @@
+import { recordHref } from "@/src/app/routes";
 import * as I from "lucide-react";
 import { useTranslate } from "@/src/shared/language";
 import { Hint } from "@/components/ui/tooltip";
@@ -64,6 +65,7 @@ export default function ClientsTable() {
         money(p.cash, p),
         <Tag value={p.blocked ? "Блокировка" : "Активен"} />,
       ])}
+      href={(i) => recordHref(1, "client", list[i].id)}
       open={(i) => push("Клиент", list[i])}
     />
   );

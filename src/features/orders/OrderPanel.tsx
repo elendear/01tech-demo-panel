@@ -71,9 +71,9 @@ export default function OrderPanel({ order: r }: { order: Order }) {
       <h2>
         <span className="identifier">{r.id}</span> · {r.symbol}
       </h2>
-      {r.exchange} · {p.account} · {r.time} <Tag value={r.status} />
+      {r.exchange} · {p.account} · {tr(r.time)} <Tag value={r.status} />
       <p>
-        {p.name} · {tr(r.side)} · {r.quantity} × {money(r.price, p)}
+        {p.name} · {tr(r.side)} · {r.quantity} × {tr(money(r.price, p))}
         {r.anomaly && " · " + tr(r.anomaly)}
       </p>
       <h3>{tr("Сверка")}</h3>
@@ -122,7 +122,7 @@ export default function OrderPanel({ order: r }: { order: Order }) {
           <CollapsibleTrigger>
             <I.ChevronRight />
             <span>
-              {tr(eventNames[x.type])} · {x.time} · HTTP{" "}
+              {tr(eventNames[x.type])} · {tr(x.time)} · HTTP{" "}
               <span className={x.http === "200" ? "good" : "danger"}>
                 {x.http}
               </span>{" "}

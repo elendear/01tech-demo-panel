@@ -11,7 +11,7 @@ import { Reconciliation } from "@/src/features/orders/Reconciliation";
 import { useDesk } from "@/src/app/useDeskModel";
 
 import { reviewKey } from "@/src/app/storage";
-import { usePanelDraft } from "@/src/app/useDeskPersistence";
+import { usePanelDraft, useUnsaved } from "@/src/app/useDeskPersistence";
 
 export default function RequestPanel({ request: r }: { request: Request }) {
   const tr = useTranslate();
@@ -20,10 +20,10 @@ export default function RequestPanel({ request: r }: { request: Request }) {
     session: { role },
     dialogs: { ask },
     actions: { run },
-    editor: { comment: initial, startedAt },
+    editor: { comment: initial, startedAt, unsaved, protect },
     composer: { setDraftError },
     activity: { record, checkTask },
-    navigation: { setStack, visit, push },
+    navigation: { setStack, visit, push, stack },
   } = useDesk();
   const [comment, setComment] = usePanelDraft(
     reviewKey,
@@ -32,12 +32,14 @@ export default function RequestPanel({ request: r }: { request: Request }) {
     startedAt,
     setDraftError,
   );
+  useUnsaved(unsaved, "Заявка", r.status === "Ожидает" && !!comment.trim());
   const rd = orders.find((x) => x.id === r.orderId),
     why = approvalBlock(role, r);
   const approvalError =
     why || operationError(orders, tr, r.t.p, r.type, r.amount, r.orderId);
   const decide = (yes: boolean) =>
     ask({
+      label: yes ? "Одобрить заявку" : "Отклонить заявку",
       positive: yes,
       text:
         tr(yes ? "Одобрить" : "Отклонить") +
@@ -49,7 +51,7 @@ export default function RequestPanel({ request: r }: { request: Request }) {
         " · " +
         tr(r.type) +
         " " +
-        amount(r) +
+        tr(amount(r)) +
         "?",
       go: () =>
         run(
@@ -70,11 +72,11 @@ export default function RequestPanel({ request: r }: { request: Request }) {
     <>
       <h2>
         <span className="identifier">№{r.id}</span> · {tr(r.type)} ·{" "}
-        <span className="identifier">{amount(r)}</span>
+        <span className="identifier">{tr(amount(r))}</span>
       </h2>
       <Tag value={approvalStatus(role, r)} />
       <p>
-        {r.t.p.name} · {r.t.p.id} · {r.time}
+        {r.t.p.name} · {r.t.p.id} · {tr(r.time)}
       </p>
       <p>
         {tr("Брокерский счёт")} · {r.t.p.account}
@@ -83,7 +85,14 @@ export default function RequestPanel({ request: r }: { request: Request }) {
         {tr(staff[r.owner])} · {tr(roles[r.owner])}
       </p>
       <p>{tr(r.reason)}</p>
-      <Button variant="link" className="link" onClick={() => visit(r.t)}>
+      <Button
+        variant="link"
+        className="link"
+        onClick={() => {
+          const go = () => visit(r.t);
+          if (!protect(go)) go();
+        }}
+      >
         <span>
           {tr("Тикет")} <span className="identifier">#{r.t.id}</span> ·{" "}
           {tr(r.t.title)}
@@ -94,7 +103,10 @@ export default function RequestPanel({ request: r }: { request: Request }) {
           <Button
             variant="link"
             className="link order-ref"
-            onClick={() => push("Ордер", rd)}
+            onClick={() => {
+              const go = () => push("Ордер", rd);
+              if (stack.length === 1 || !protect(go)) go();
+            }}
           >
             <span className="identifier">{rd.id}</span>
           </Button>
@@ -113,9 +125,11 @@ export default function RequestPanel({ request: r }: { request: Request }) {
               <label className="decision">
                 {tr("Комментарий · обязателен при отклонении")}
                 <Textarea
+                  name="review-comment"
+                  autoComplete="off"
                   {...field("comment")}
                   disabled={!!why}
-                  placeholder={tr("Объясните решение")}
+                  placeholder={tr("Объясните решение") + "…"}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                 />

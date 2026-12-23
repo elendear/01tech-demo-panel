@@ -81,7 +81,9 @@ export default function TicketWorkspace({ ticket: t }: { ticket: Ticket }) {
               <I.ChevronRight />
             </Button>
           </div>
-          <h1 tabIndex={-1}>{tr(t.title)}</h1>
+          <h1 id="main-content" tabIndex={-1}>
+            {tr(t.title)}
+          </h1>
           <div className="row wraprow">
             {p.blocked ? (
               <Tag value={statuses[t.s]} />
@@ -143,11 +145,11 @@ export default function TicketWorkspace({ ticket: t }: { ticket: Ticket }) {
               <div className="row">
                 <b>{tr(m.who)}</b>
                 {m.kind === "note" && tr("Внутренняя заметка")}
-                <time>{m.time}</time>
+                <time>{tr(m.time)}</time>
               </div>
               {(m.kind === "client" || m.kind === "system"
                 ? language === "en" && m.en
-                  ? m.en
+                  ? tr(m.en)
                   : tr(m.text)
                 : m.text
               )
@@ -233,7 +235,7 @@ export default function TicketWorkspace({ ticket: t }: { ticket: Ticket }) {
                 <span className="identifier">{r.id}</span> · {r.symbol} ×{" "}
                 {r.quantity}
               </span>
-              <code className="end">{money(r.gross, p)}</code>
+              <code className="end">{tr(money(r.gross, p))}</code>
             </Button>
           )),
         )}
@@ -249,7 +251,7 @@ export default function TicketWorkspace({ ticket: t }: { ticket: Ticket }) {
               <span>
                 <span className="identifier">{x.id}</span> · {tr(x.type)}
               </span>
-              <code className="end">{money(x.sum, p)}</code>
+              <code className="end">{tr(money(x.sum, p))}</code>
             </Button>
           )),
         )}

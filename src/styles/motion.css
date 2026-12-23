@@ -36,16 +36,15 @@ tr[tabindex] {
   pointer-events: none;
 }
 .expand {
-  height: var(--height);
+  transform: translateY(0);
   flex: none;
   overflow: clip;
   opacity: 1;
-  transition:
-    height 240ms var(--settle),
-    opacity 150ms ease-out;
+  transition: transform 180ms var(--settle), opacity 150ms ease-out;
 }
 .expand[inert] {
   height: 0;
+  transform: translateY(-4px);
   opacity: 0;
   transition-duration: 160ms, 100ms;
 }
@@ -146,9 +145,7 @@ aside {
   .tab-line {
     transition: transform 400ms var(--settle);
   }
-  nav {
-    transition: width 270ms var(--settle);
-  }
+
 
   .toast[data-timed="true"] {
     animation: toast-out 150ms ease-out 3150ms forwards;
@@ -222,6 +219,7 @@ aside {
     transform: none;
   }
   .expand[inert] {
+    transform: none;
     visibility: hidden;
   }
 }

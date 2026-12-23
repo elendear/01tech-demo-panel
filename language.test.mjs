@@ -7,7 +7,11 @@ const server = await preview({ preview: { host: "127.0.0.1", port: 4196 } });
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const colorScheme of ["dark", "light"]) {
-    const p = await browser.newPage({ colorScheme, reducedMotion: "reduce" });
+    const p = await browser.newPage({
+      locale: "ru-RU",
+      colorScheme,
+      reducedMotion: "reduce",
+    });
     p.setDefaultTimeout(4000);
     const click = (text) => p.getByText(text, { exact: true }).first().click();
     const button = p.locator("button.language-switch");

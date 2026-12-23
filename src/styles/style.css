@@ -184,14 +184,23 @@ nav {
   letter-spacing: -0.7px;
 }
 
-nav button {
+nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  color: inherit;
+  font-weight: 510;
+  text-decoration: none;
+  border-radius: 7px;
+}
+nav :is(button, a) {
   background: transparent;
   border: 0;
   height: 40px;
   justify-content: start;
   gap: 10px;
 }
-nav button b,
+nav :is(button, a) b,
 .tabs span,
 .total {
   margin-left: auto;
@@ -201,7 +210,7 @@ nav button b,
   font-weight: 600;
   background: #ffffff16;
 }
-nav button b {
+nav :is(button, a) b {
   background: var(--neutral-fill);
 }
 nav .current {
@@ -465,7 +474,7 @@ footer {
 .box > footer {
   border-top: 1px solid var(--line);
 }
-.tabs button span, nav button b, .title span, .notice-count {
+.tabs button span, nav :is(button, a) b, .title span, .notice-count {
   font-variant-numeric: tabular-nums;
 }
 kbd {
@@ -699,10 +708,10 @@ dialog:has(input:focus) .result[data-default="true"] kbd, .result:focus kbd {
   tr[tabindex]:hover {
     background: var(--tint);
   }
-  nav button:not(.current):hover {
+  nav :is(button, a):not(.current):hover {
     background: color-mix(in srgb, var(--ink) 6%, var(--surface));
   }
-  nav button[aria-disabled="true"]:hover {
+  nav :is(button, a)[aria-disabled="true"]:hover {
     background: transparent;
   }
   .primary:enabled:hover {
@@ -763,12 +772,12 @@ dialog:has(input:focus) .result[data-default="true"] kbd, .result:focus kbd {
   nav .logo {
     padding-left: 8px;
   }
-  nav button {
+  nav :is(button, a) {
     font-size: 12px;
     gap: 7px;
     padding-inline: 8px;
   }
-  nav button b {
+  nav :is(button, a) b {
     font-size: 11px;
   }
 }
@@ -793,7 +802,7 @@ nav :focus-visible {
   outline-color: var(--link);
   outline-offset: -2px;
 }
-nav button:is(:disabled, [aria-disabled="true"]) {
+nav :is(button, a):is(:disabled, [aria-disabled="true"]) {
   opacity: 1;
   color: var(--subtle);
 }
@@ -1272,7 +1281,7 @@ article .field-error, .guide-panel .field-error {
   nav .logo {
     display: none;
   }
-  .app nav button {
+  .app nav :is(button, a) {
     padding: 0 6px;
     font-size: 12px;
     height: 34px;
@@ -1429,7 +1438,7 @@ article .field-error, .guide-panel .field-error {
   .wrap {
     padding-inline: 16px;
   }
-  .app nav button {
+  .app nav :is(button, a) {
     height: 30px;
   }
 }
@@ -2110,3 +2119,21 @@ header .global { min-width: 36px; flex-shrink: 1; }
     rotate: 180deg;
   }
 }
+
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  background: var(--surface);
+  color: var(--link);
+  padding: 10px 14px;
+  transform: translateY(-150%);
+}
+.skip:focus { transform: none; }
+#main-content:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.record-link { color: inherit; text-decoration: none; }
+.orders tr:has(.record-link:focus-visible) { background: var(--tint); }
+.record-link:hover { color: var(--link); text-decoration: underline; }
+.pagination { justify-content: flex-end; padding-block: 9px; flex-wrap: wrap; }
+.pagination [role="status"] { font-variant-numeric: tabular-nums; margin-right: auto; }

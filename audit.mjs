@@ -16,6 +16,7 @@ const findings = [],
 try {
   for (const theme of ["light", "dark"]) {
     const p = await browser.newPage({
+      locale: "ru-RU",
       viewport: { width: 1280, height: 768 },
       reducedMotion: "reduce",
     });
@@ -283,7 +284,7 @@ try {
       [5, "portfolios"],
       [6, "audit"],
     ]) {
-      await click("nav button:nth-of-type(" + i + ")");
+      await click("nav [data-section='" + i + "']");
       await check(page);
       if (i === 4) {
         await by("300");

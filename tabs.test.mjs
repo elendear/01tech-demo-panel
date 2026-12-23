@@ -6,7 +6,10 @@ import { choose } from "./dropdown.test-utils.mjs";
 
 const server = await preview({ preview: { host: "127.0.0.1", port: 4194 } });
 const browser = await chromium.launch({ channel: "chrome" });
-const ctx = await browser.newContext({ reducedMotion: "reduce" });
+const ctx = await browser.newContext({
+  locale: "ru-RU",
+  reducedMotion: "reduce",
+});
 ctx.setDefaultTimeout(6000);
 const errors = [];
 const click = (p, name) => p.getByText(name, { exact: true }).last().click();
@@ -93,12 +96,18 @@ try {
   await a.reload();
   assert.equal(await form.inputValue(), "Adjustment for SAP order O-884261");
   await click(a, "Отправить на согласование");
-  await click(a, "Подтвердить");
+  await a
+    .locator("dialog[open] .confirm-actions button.primary")
+    .last()
+    .click();
   await closed(a);
   await click(b, "302");
   await typeLocally(b, b.locator(".decision textarea"), "Checked the trade");
   await click(b, "Одобрить");
-  await click(b, "Подтвердить");
+  await b
+    .locator("dialog[open] .confirm-actions button.primary")
+    .last()
+    .click();
   await closed(b);
   await a
     .locator("aside")
@@ -116,7 +125,10 @@ try {
     .first()
     .waitFor();
   await click(b, "Сбросить демо");
-  await click(b, "Подтвердить");
+  await b
+    .locator("dialog[open] .confirm-actions button.primary")
+    .last()
+    .click();
   await Promise.all([
     a.locator("tbody").waitFor(),
     b.getByText("#4821", { exact: true }).waitFor(),

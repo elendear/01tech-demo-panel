@@ -70,3 +70,17 @@ export function usePanelDraft<T>(
   }
   return [value, update] as const;
 }
+
+export function useUnsaved(
+  guards: { current: Set<string> },
+  kind: string,
+  dirty: boolean,
+) {
+  useLayoutEffect(() => {
+    if (!dirty) return;
+    guards.current.add(kind);
+    return () => {
+      guards.current.delete(kind);
+    };
+  }, [guards, kind, dirty]);
+}

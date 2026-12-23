@@ -1,3 +1,4 @@
+import { recordHref } from "@/src/app/routes";
 import { useTranslate } from "@/src/shared/language";
 import { Checkbox } from "@/components/ui/checkbox";
 import { staff, statuses, priorities } from "@/src/domain/data";
@@ -98,6 +99,8 @@ export default function TicketTable() {
         <SlaTimer ticket={t} />,
         t.updated,
       ])}
+      linkColumn={1}
+      href={(i) => recordHref(0, "ticket", queue[i].id)}
       open={(i) => visit(queue[i])}
     />
   );

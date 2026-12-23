@@ -45,7 +45,7 @@ export default function GlobalSearch() {
     })),
     ...orders.map((r) => ({
       title: [r.id, r.symbol, r.exchange, tr(r.side)].join(" "),
-      detail: r.p.name + " · " + r.time,
+      detail: r.p.name + " · " + tr(r.time),
       go: () => push("Ордер", r),
     })),
     ...db.tx.map((x) => ({
@@ -57,6 +57,9 @@ export default function GlobalSearch() {
   return (
     <>
       <Input
+        name="global-search"
+        autoComplete="off"
+        spellCheck={false}
         autoFocus
         aria-label={tr("Глобальный поиск")}
         onKeyDown={(e) => {
@@ -76,7 +79,7 @@ export default function GlobalSearch() {
           }
         }}
         className="full"
-        placeholder={tr("ID, тикер, телефон, email или № тикета")}
+        placeholder={tr("Например, SAP или #4821…")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />

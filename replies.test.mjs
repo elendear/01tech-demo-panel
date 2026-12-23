@@ -8,6 +8,7 @@ const server = await preview({ preview: { host: "127.0.0.1", port: 4199 } });
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const p = await browser.newPage({
+    locale: "ru-RU",
     reducedMotion: "reduce",
     colorScheme: "dark",
   });

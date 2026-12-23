@@ -8,6 +8,7 @@ const server = await preview({
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const p = await browser.newPage({
+    locale: "ru-RU",
     viewport: { width: 1703, height: 1261 },
     reducedMotion: "reduce",
   });
@@ -45,7 +46,7 @@ try {
   await el("article").waitFor();
   await click('[aria-label="Следующий"]');
   assert.match(await el("article").innerText(), /4808/);
-  await click("nav button:nth-of-type(3)");
+  await click("nav [data-section='3']");
   await sort("Сторона");
   assert.match(await el("tbody tr").first().innerText(), /Покупка/);
   await sort("Разница");

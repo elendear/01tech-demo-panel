@@ -1,3 +1,4 @@
+import { recordHref } from "@/src/app/routes";
 import { Positions } from "./Portfolios";
 import * as I from "lucide-react";
 import { useTranslate } from "@/src/shared/language";
@@ -147,6 +148,21 @@ export default function ClientCard({
               />
             </div>
             <Table
+              linkColumn={1}
+              href={
+                n === 7
+                  ? undefined
+                  : (i) =>
+                      n === 5
+                        ? recordHref(0, "ticket", list[i].id)
+                        : recordHref(1, "client", p.id) +
+                          "&clientTab=" +
+                          n +
+                          "&" +
+                          (n === 1 ? "transaction" : "order") +
+                          "=" +
+                          encodeURIComponent(list[i].id)
+              }
               amountColumn={showAmount ? 3 : -1}
               widths={showAmount ? [18, 19, 20, 20, 23] : [18, 22, 35, 25]}
               heads={[

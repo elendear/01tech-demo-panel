@@ -1,3 +1,4 @@
+import { recordHref } from "@/src/app/routes";
 import { useTranslate } from "@/src/shared/language";
 import { money } from "@/src/domain/data";
 import { difference } from "@/src/domain/finance";
@@ -11,7 +12,7 @@ export default function OrdersTable() {
   const tr = useTranslate();
   const {
     data: { orders },
-    queueState: { f, ok },
+    queueState: { f, ok, orderPage, setOrderPage },
     navigation: { push },
   } = useDesk();
   const list = orders.filter(
@@ -65,7 +66,9 @@ export default function OrdersTable() {
         r.anomaly,
         r.status === "Исполнен" ? difference(r) : null,
       ])}
-      rows={list.map((r) => [
+      pagination={{ page: orderPage, onPage: setOrderPage }}
+      rows={list}
+      renderRow={(r: (typeof list)[number]) => [
         r.id,
         <ClientIdentity client={r.p} />,
         r.side,
@@ -77,7 +80,8 @@ export default function OrdersTable() {
         <Tag value={r.status} />,
         <strong className="danger">{tr(r.anomaly)}</strong>,
         r.status === "Исполнен" ? money(difference(r), r.p) : "—",
-      ])}
+      ]}
+      href={(i) => recordHref(2, "order", list[i].id)}
       open={(i) => push("Ордер", list[i])}
     />
   );

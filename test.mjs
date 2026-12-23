@@ -7,7 +7,10 @@ const server = await (
   await import("vite")
 ).preview({ preview: { host: "127.0.0.1", port: 4173 } });
 try {
-  const p = await browser.newPage({ viewport: { width: 1280, height: 850 } });
+  const p = await browser.newPage({
+    locale: "ru-RU",
+    viewport: { width: 1280, height: 850 },
+  });
   p.setDefaultTimeout(6000);
   p.on("pageerror", console.error);
   await p.goto(server.resolvedUrls.local[0]);
@@ -38,7 +41,10 @@ try {
   await sel("aside button").filter({ hasText: "O-884261" }).click();
   await click("Создать корректировку");
   await click("Отправить на согласование");
-  await click("Подтвердить");
+  await p
+    .locator("dialog[open] .confirm-actions button.primary")
+    .last()
+    .click();
   await wait();
   await sel("aside button").filter({ hasText: "O-884261" }).click();
   await click("Корректировка №302 · Ожидает");
@@ -52,7 +58,10 @@ try {
   await esc();
   await click("302");
   await click("Одобрить");
-  await click("Подтвердить");
+  await p
+    .locator("dialog[open] .confirm-actions button.primary")
+    .last()
+    .click();
   await wait();
   await click("Очередь тикетов");
   await click("#4821");
@@ -70,7 +79,10 @@ try {
   await click("301");
   await sel("textarea").fill("Комиссия соответствует тарифу");
   await click("Отклонить");
-  await click("Подтвердить");
+  await p
+    .locator("dialog[open] .confirm-actions button.primary")
+    .last()
+    .click();
   await wait();
   await role(1);
   await sel('button[aria-label^="Уведомления"]').click();
@@ -98,12 +110,18 @@ try {
   await choose(sel(".form .drop-trigger").last(), "Возврат комиссии");
   await sel(".form textarea").fill("Возврат по обращению клиента");
   await click("Применить");
-  await click("Подтвердить");
+  await p
+    .locator("dialog[open] .confirm-actions button.primary")
+    .last()
+    .click();
   await click("Повторить");
   await wait();
   assert.match(await sel("aside").innerText(), /294,00/);
   await click("Сбросить демо");
-  await click("Подтвердить");
+  await p
+    .locator("dialog[open] .confirm-actions button.primary")
+    .last()
+    .click();
   await sel("tbody").waitFor();
   await p.keyboard.press("j");
   await p.keyboard.press("Enter");

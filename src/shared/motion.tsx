@@ -29,19 +29,9 @@ export function Toolbar({
   open: boolean;
   children: ReactNode;
 }) {
-  const inner = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = inner.current!;
-    const measure = () =>
-      el.parentElement!.style.setProperty("--height", el.offsetHeight + "px");
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
   return (
     <div className="expand" inert={!open}>
-      <div ref={inner}>{children}</div>
+      <div>{children}</div>
     </div>
   );
 }

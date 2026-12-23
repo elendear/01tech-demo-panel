@@ -1,3 +1,4 @@
+import { sectionHref } from "./routes";
 import * as I from "lucide-react";
 import { useTranslate } from "@/src/shared/language";
 import { DeskLogo } from "@/src/shared/DeskLogo";
@@ -34,23 +35,44 @@ export default function Sidebar() {
           <DeskLogo />
         </div>
         {pages.map((x, i) => {
+          if (i === 3 && !canManageTeam(role))
+            return (
+              <Button
+                data-section={i + 1}
+                key={x}
+                variant="outline"
+                title={tr("Доступно тимлиду и Head")}
+                disabled
+              >
+                <span>{tr(x)}</span>
+                <b>{count}</b>
+              </Button>
+            );
           return (
-            <Button
-              variant="outline"
+            <a
               key={x}
-              title={tr(
-                i === 3 && !canManageTeam(role) ? "Доступно тимлиду и Head" : x,
-              )}
+              href={sectionHref(i)}
+              data-section={i + 1}
               aria-current={page === i ? "page" : undefined}
-              disabled={i === 3 && !canManageTeam(role)}
-              onClick={() => home(i)}
               className={page === i ? "current" : ""}
+              onClick={(event) => {
+                if (
+                  event.button ||
+                  event.ctrlKey ||
+                  event.metaKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                home(i);
+              }}
             >
               <span>{tr(x)}</span>
               {(i === 0 || i === 3) && (
                 <b>{i === 0 ? tickets.length : count}</b>
               )}
-            </Button>
+            </a>
           );
         })}
         <Button

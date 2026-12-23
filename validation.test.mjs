@@ -8,6 +8,7 @@ const server = await preview({ preview: { host: "127.0.0.1", port: 4198 } });
 const browser = await chromium.launch({ channel: "chrome" });
 async function check(colorScheme, en) {
   const page = await browser.newPage({
+    locale: "ru-RU",
     colorScheme,
     viewport: { width: 1440, height: 820 },
     reducedMotion: "reduce",
@@ -109,7 +110,10 @@ async function check(colorScheme, en) {
   await errors(0);
   assert.equal(await amount.inputValue(), "25");
   await submit.click();
-  await click("Подтвердить", "Confirm");
+  await page
+    .locator("dialog[open] .confirm-actions button.primary")
+    .last()
+    .click();
   await el("dialog").first().waitFor({ state: "detached" });
   await click("Корректировка", "Adjustment");
   await choose(el(".form .drop-trigger").first(), en ? "Debit" : "Списание");
@@ -130,7 +134,10 @@ async function check(colorScheme, en) {
   await comment.fill("Not eligible");
   await errors(0);
   await click("Отклонить", "Reject");
-  await click("Подтвердить", "Confirm");
+  await page
+    .locator("dialog[open] .confirm-actions button.primary")
+    .last()
+    .click();
   await el("dialog").first().waitFor({ state: "detached" });
   await page.close();
   console.log(colorScheme, en ? "EN" : "RU", "field errors and submission OK");

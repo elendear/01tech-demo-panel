@@ -12,7 +12,7 @@ export function Modal({
   children,
   title,
   close,
-  requestDiscard = undefined as (() => void) | undefined,
+  requestDiscard = undefined as (() => void | boolean) | undefined,
   small = false,
   client = undefined as Client | undefined,
 }) {
@@ -23,7 +23,7 @@ export function Modal({
   async function dismiss() {
     const el = ref.current!;
     if (pending) return;
-    if (requestDiscard) return requestDiscard();
+    if (requestDiscard && requestDiscard() !== false) return;
     if (el.dataset.closing) {
       // Route a second Escape to the panel underneath during the exit.
       const previous = el.previousElementSibling;

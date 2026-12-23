@@ -8,7 +8,10 @@ const server = await preview({
 });
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  const p = await browser.newPage({ viewport: { width: 1703, height: 1261 } });
+  const p = await browser.newPage({
+    locale: "ru-RU",
+    viewport: { width: 1703, height: 1261 },
+  });
   p.setDefaultTimeout(4000);
   await p.goto(server.resolvedUrls.local[0]);
   await login(p);
@@ -58,7 +61,7 @@ try {
   await check([0, 1]);
   await choose(el('button[aria-label="SLA"]'), "Без SLA");
   assert.equal(await boxes.count(), 3);
-  await click("nav button:nth-of-type(2)");
+  await click("nav [data-section='2']");
   assert.equal(await el("tbody tr").count(), 20);
   assert.equal(await el("tbody .avatar").count(), 0);
   await el("tbody tr").last().click();
@@ -67,7 +70,7 @@ try {
   await el("dialog").waitFor({ state: "detached" });
   assert.equal(await el(".logo").innerText(), "Invest Support");
   assert.equal(await el(".logo img").count(), 0);
-  await click("nav button:nth-of-type(5)");
+  await click("nav [data-section='5']");
   assert.equal(await el("tbody tr").count(), 20);
   await el("tbody tr").first().click();
   assert.match(await el("dialog").innerText(), /SAP/);

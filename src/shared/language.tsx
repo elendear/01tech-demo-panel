@@ -17,9 +17,15 @@ export function useLanguage() {
 const ChangeLanguage = createContext<(lang: Language) => void>(() => {});
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(() =>
-    readPreference<string>("language", "ru") === "en" ? "en" : "ru",
-  );
+  const [language, setLanguage] = useState<Language>(() => {
+    const saved = readPreference<string>("language", "");
+    if (saved === "ru" || saved === "en") return saved;
+    return (
+      (navigator.languages.length ? navigator.languages : [navigator.language])
+        .map((l) => l.split("-")[0].toLowerCase())
+        .find((l) => l === "ru" || l === "en") ?? "ru"
+    );
+  });
   useLayoutEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
@@ -74,7 +80,30 @@ function translate(text: string) {
     .replace(/^Корректировка №(\d+)$/, "Adjustment #$1")
     .replace(/^Заявка №(\d+) обработана$/, "Request #$1 processed");
 }
+// Stored event text and sort keys keep their original representation.
+const euros = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "EUR",
+});
+const englishDate = new Intl.DateTimeFormat("en-US", {
+  month: "2-digit",
+  day: "2-digit",
+  year: "numeric",
+  timeZone: "UTC",
+});
+function englishText(text: string) {
+  if (!text) return text;
+  const translated = translate(text);
+  if (/^(Ответ|Заметка) · /.test(text)) return translated;
+  return translated
+    .replace(/€\u00a0(-?[\d\u00a0]+,\d{2})/g, (_, value) =>
+      euros.format(Number(value.replaceAll("\u00a0", "").replace(",", "."))),
+    )
+    .replace(/\b(\d{2})\.(\d{2})\.(\d{4})\b/g, (_, day, month, year) =>
+      englishDate.format(Date.UTC(+year, +month - 1, +day)),
+    );
+}
 const identity = (text: string) => text;
 export function useTranslate() {
-  return useContext(Locale) === "en" ? translate : identity;
+  return useContext(Locale) === "en" ? englishText : identity;
 }

@@ -11,7 +11,11 @@ const server = production
 const browser = await chromium.launch({ channel: "chrome" });
 const baseURL = production ? production : "http://127.0.0.1:4192/";
 async function checkPhone(device, colorScheme) {
-  const p = await browser.newPage({ ...devices[device], colorScheme });
+  const p = await browser.newPage({
+    locale: "ru-RU",
+    ...devices[device],
+    colorScheme,
+  });
   p.setDefaultTimeout(6000);
   try {
     await p.goto(baseURL);
@@ -83,6 +87,7 @@ async function checkTheme(p) {
 try {
   for (const colorScheme of ["dark", "light"]) {
     const p = await browser.newPage({
+      locale: "ru-RU",
       colorScheme,
       viewport: { width: colorScheme === "dark" ? 1280 : 360, height: 720 },
     });

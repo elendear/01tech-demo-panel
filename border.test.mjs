@@ -11,6 +11,7 @@ const failures = [];
 try {
   for (const colorScheme of ["light", "dark"]) {
     const page = await browser.newPage({
+      locale: "ru-RU",
       colorScheme,
       reducedMotion: "reduce",
       viewport: { width: 1440, height: 920 },

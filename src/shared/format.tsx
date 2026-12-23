@@ -6,7 +6,7 @@ import { Client } from "@/src/domain/data";
 export function referenceText(text: string) {
   return text
     .split(
-      /((?:EXT-TX-|TX-|O-|C-|A-|#|№)\d+|(?:€|SEK)\u00a0-?[\d\u00a0]+,\d{2})/g,
+      /((?:EXT-TX-|TX-|O-|C-|A-|#|№)\d+|(?:€|SEK)\u00a0-?[\d\u00a0]+,\d{2}|-?€[\d,]+\.\d{2})/g,
     )
     .map((part, i) =>
       i % 2 ? (

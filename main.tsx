@@ -1,7 +1,7 @@
 import { LanguageProvider, useTranslate } from "@/src/shared/language";
 import { readPreference, savePreference } from "@/src/app/storage";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, useLayoutEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "@/src/styles/guide.css";
 import "@/src/styles/theme.css";
@@ -30,6 +30,11 @@ function App() {
       savePreference("theme", !dark);
       theme(!dark);
     };
+  useLayoutEffect(() => {
+    document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    )!.content = dark ? "#141519" : "#f6f7f9";
+  }, [dark]);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const sync = () => setSystemDark(media.matches);
@@ -41,7 +46,7 @@ function App() {
       fallback={
         <div className={dark ? "app login dark" : "app login"}>
           <main className="login-main" role="status" style={{ gridRow: 2 }}>
-            {tr("Загрузка данных")}
+            {tr("Загрузка данных…")}
           </main>
         </div>
       }

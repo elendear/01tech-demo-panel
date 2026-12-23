@@ -6,11 +6,11 @@ export function Reconciliation({ order: r }: { order: Order }) {
   const tr = useTranslate();
   return (
     <p className={difference(r) ? "alert" : "note msg"}>
-      {tr("По сделке ·")} <code>{money(r.expected, r.p)}</code>
+      {tr("По сделке ·")} <code>{tr(money(r.expected, r.p))}</code>
       <br />
-      {tr("По счёту ·")} <code>{money(r.paid, r.p)}</code>
+      {tr("По счёту ·")} <code>{tr(money(r.paid, r.p))}</code>
       <br />
-      {tr("Расхождение")} <code>{money(difference(r), r.p)}</code>
+      {tr("Расхождение")} <code>{tr(money(difference(r), r.p))}</code>
     </p>
   );
 }

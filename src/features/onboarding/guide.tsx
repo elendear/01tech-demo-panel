@@ -1,3 +1,4 @@
+import { feedbackKey, readPreference, savePreference } from "@/src/app/storage";
 import { useTranslate } from "@/src/shared/language";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
@@ -37,6 +38,7 @@ type Task = {
   text: string;
   matches: (action: GuideAction) => boolean;
   allowManual?: boolean;
+  repeatable?: boolean;
 };
 
 export const tasks: Task[] = [
@@ -65,6 +67,7 @@ export const tasks: Task[] = [
   },
   {
     title: "Запрос на восстановление доступа",
+    repeatable: true,
     matches: (a) => a.kind === "reply" && a.ticket.id === 4819,
     role: 1,
     text: "Erik Lindqvist хочет снять блокировку счёта. Проверьте ограничения и подскажите клиенту, какой документ запросили.",
@@ -90,6 +93,7 @@ export const tasks: Task[] = [
   {
     title: "История операции",
     allowManual: true,
+    repeatable: true,
     matches: (a) =>
       a.kind === "audit" &&
       a.entry ===
@@ -143,6 +147,7 @@ export function nextTask(guide: Guide): Guide {
 }
 
 export function GuideBar({
+  requests,
   guide,
   update,
   role,
@@ -150,6 +155,7 @@ export function GuideBar({
 }: GuideProps & {
   role: number;
   open: () => void;
+  requests: Request[];
 }) {
   const tr = useTranslate();
   const { index, done, view } = guide;
@@ -159,24 +165,36 @@ export function GuideBar({
   const success = !!guide.completedAt;
   const completed = !success && done.includes(index);
   const bar = useRef<HTMLElement>(null);
-  const previousHeight = useRef(0);
+  const starting = useRef(false);
   useLayoutEffect(() => {
-    const el = bar.current!;
-    const from = previousHeight.current;
-    const to = el.offsetHeight;
-    previousHeight.current = to;
+    if (!welcome && starting.current) {
+      starting.current = false;
+      bar.current?.querySelector<HTMLButtonElement>(".guide-position")?.focus();
+    }
+  }, [welcome]);
+  useLayoutEffect(() => {
+    const copy = bar.current?.querySelector(".guide-copy");
     if (
-      !from ||
-      from === to ||
+      !copy ||
+      success ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
-    const resize = el.animate(
-      { height: [from + "px", to + "px"] },
-      { duration: 320, easing: "ease-in-out" },
+    const reveal = copy.animate(
+      [
+        { opacity: 0, transform: "translateY(4px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 180, easing: "ease-out" },
     );
-    return () => resize.cancel();
-  }, [index, view, success, role, tr]);
+    return () => reveal.cancel();
+  }, [index, view, success]);
+  const recorded = requests.some(
+    (r) =>
+      (index === 1 && r.owner === 1 && isMissingSettlement(r)) ||
+      (index === 2 && isMissingSettlement(r) && r.status === "Одобрена") ||
+      (index === 4 && r.id === 301 && r.status === "Отклонена"),
+  );
   function next() {
     const following = nextTask(guide);
     update(following);
@@ -244,7 +262,10 @@ export function GuideBar({
             </Button>
             <Button
               className="primary"
-              onClick={() => update({ ...guide, view: "active" })}
+              onClick={() => {
+                starting.current = true;
+                update({ ...guide, view: "active" });
+              }}
             >
               {tr("Начать демо")}
             </Button>
@@ -254,26 +275,29 @@ export function GuideBar({
             <Button variant="ghost" className="flat" onClick={next}>
               {tr(completed ? "Дальше" : "Пропустить")}
             </Button>
-            {completed ? (
-              <Button
-                variant="outline"
-                onClick={() =>
-                  update({ ...guide, done: done.filter((i) => i !== index) })
-                }
-              >
-                {tr("Снять отметку")}
-              </Button>
-            ) : (
-              task.allowManual && (
-                <Button
-                  className="primary positive"
-                  disabled={wrongRole}
-                  onClick={() => update(completeTask(guide))}
-                >
-                  {tr("Готово")}
-                </Button>
-              )
-            )}
+            {completed
+              ? task.repeatable && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      update({
+                        ...guide,
+                        done: done.filter((i) => i !== index),
+                      })
+                    }
+                  >
+                    {tr("Снять отметку")}
+                  </Button>
+                )
+              : (task.allowManual || recorded) && (
+                  <Button
+                    className="primary positive"
+                    disabled={wrongRole}
+                    onClick={() => update(completeTask(guide))}
+                  >
+                    {tr(recorded ? "Зачесть по истории" : "Готово")}
+                  </Button>
+                )}
             <Button
               variant="ghost"
               className="flat"
@@ -298,11 +322,22 @@ export function GuidePanel({
 }: GuideProps & { close: () => void }) {
   const tr = useTranslate();
   const [notice, setNotice] = useState("");
+  const [feedback, setFeedback] = useState(() =>
+    readPreference("feedback", guide.feedback),
+  );
+  useLayoutEffect(() => {
+    function sync(e: StorageEvent) {
+      if (e.key === feedbackKey && e.newValue !== null)
+        setFeedback(readPreference("feedback", ""));
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
   const count = guide.done.length;
   const finished = count === tasks.length;
   async function copy() {
     try {
-      await navigator.clipboard.writeText(guide.feedback);
+      await navigator.clipboard.writeText(feedback);
       setNotice("Отзыв скопирован");
     } catch {
       setNotice("Выделите текст отзыва и скопируйте вручную.");
@@ -382,20 +417,25 @@ export function GuidePanel({
       </p>
       <Validation
         errors={{
-          feedback:
-            !guide.feedback.trim() && "Напишите отзыв перед копированием.",
+          feedback: !feedback.trim() && "Напишите отзыв перед копированием.",
         }}
       >
         {({ field, message, validate }) => (
           <>
             <Textarea
               {...field("feedback")}
+              name="demo-feedback"
+              autoComplete="off"
               aria-label={tr("Черновик отзыва")}
-              placeholder={tr("Ваши впечатления")}
-              value={guide.feedback}
+              placeholder={tr("Ваши впечатления…")}
+              value={feedback}
               onChange={(e) => {
-                setNotice("");
-                update({ ...guide, feedback: e.target.value });
+                setFeedback(e.target.value);
+                setNotice(
+                  savePreference("feedback", e.target.value)
+                    ? ""
+                    : "Не удалось сохранить отзыв. Скопируйте его перед закрытием.",
+                );
               }}
             />
             {message("feedback")}

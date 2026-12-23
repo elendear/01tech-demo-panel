@@ -130,6 +130,7 @@ export function Login({
             <Input
               id="login-email"
               type="email"
+              spellCheck={false}
               name="email"
               aria-invalid={!!errors?.email}
               aria-describedby={errors?.email ? "email-error" : undefined}

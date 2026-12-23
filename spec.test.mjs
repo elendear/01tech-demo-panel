@@ -10,6 +10,7 @@ const server = await preview({
 const browser = await chromium.launch({ channel: "chrome" });
 async function verify(colorScheme) {
   const p = await browser.newPage({
+    locale: "ru-RU",
     colorScheme,
     reducedMotion: "reduce",
     viewport: { width: 1280, height: 800 },
@@ -33,7 +34,10 @@ async function verify(colorScheme) {
     });
   const submit = async (s) => {
     await click(s);
-    await click("Подтвердить");
+    await p
+      .locator("dialog[open] .confirm-actions button.primary")
+      .last()
+      .click();
     await done();
     await el("dialog").waitFor({ state: "detached" });
   };
@@ -74,7 +78,7 @@ async function verify(colorScheme) {
   }
   await close();
   const approvals = el("nav button").filter({ hasText: "Согласования" });
-  await el("nav button").filter({ hasText: "Ордера" }).focus();
+  await el("nav a").filter({ hasText: "Ордера" }).focus();
   await p.keyboard.press("Tab");
   assert.ok(
     await approvals.evaluate(

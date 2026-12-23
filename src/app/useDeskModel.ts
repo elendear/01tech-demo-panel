@@ -1,4 +1,5 @@
 import { canManageTeam } from "@/src/domain/permissions";
+import { readRoute, routeUrl } from "./routes";
 import React from "react";
 import { createDeskStore } from "./deskStore";
 import { useTranslate } from "@/src/shared/language";
@@ -30,7 +31,28 @@ export function useDeskModel() {
   const tr = useTranslate();
 
   const [store] = useState(createDeskStore);
-  const { db, saved, startedAt, commit } = store;
+  const { db, saved: restored, startedAt, commit } = store;
+  const [initial] = useState(() =>
+    readRoute(location.search, db, restored.role ?? 1),
+  );
+  const [orderPage, setOrderPage] = useState(initial.orderPage);
+  const [saved] = useState(() =>
+    new URLSearchParams(location.search).has("section") &&
+    history.state?.desk !== location.search
+      ? {
+          ...restored,
+          ...initial,
+          popup: "",
+          checked: [],
+          cursor: -1,
+          note: false,
+          period: "",
+          status: "",
+          comment: "",
+          form: {},
+        }
+      : restored,
+  );
   const { revision, failed } = React.useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
@@ -59,6 +81,7 @@ export function useDeskModel() {
     [extra, setExtra] = useState(saved?.extra ?? false),
     [confirm, ask] = useState<{
       text: string;
+      label: string;
       positive?: boolean;
       go: () => void;
     } | null>(null),
@@ -70,6 +93,12 @@ export function useDeskModel() {
     [updated, setUpdated] = useState(() => saved?.updated ?? date().slice(-5)),
     [loading, setLoading] = useState(true);
 
+  const unsaved = useRef(new Set<string>());
+  function protect(leave: () => void, kind?: string) {
+    if (kind ? !unsaved.current.has(kind) : !unsaved.current.size) return false;
+    setDiscard({ leave });
+    return true;
+  }
   const { guide, setGuide, checkTask } = useGuide(
     saved?.guide,
     role,
@@ -105,6 +134,7 @@ export function useDeskModel() {
   }
   function clear(keepExpanded = false) {
     setFilters({});
+    setOrderPage(1);
     resetSelection();
     setCursor(-1);
     if (!keepExpanded) setExtra(false);
@@ -158,6 +188,7 @@ export function useDeskModel() {
   const logs = db.audit.filter((a) => canManageTeam(role) || role === a.actor);
   const f = filters,
     filter = (k, v) => {
+      setOrderPage(1);
       setFilters({ ...f, [k]: v });
       resetSelection();
       setCursor(-1);
@@ -165,6 +196,60 @@ export function useDeskModel() {
   const [sort, setSort] = useState<Sort>(
     saved?.sort ?? { column: 9, direction: 1 },
   );
+  const url = routeUrl({ page, ticket, stack, tab, filters, orderPage });
+  const previousUrl = useRef<string | null>(null);
+  React.useLayoutEffect(() => {
+    if (previousUrl.current === null || location.search === url)
+      history.replaceState({ desk: url }, "", url);
+    else history.pushState({ desk: url }, "", url);
+    previousUrl.current = url;
+  }, [url]);
+  const navigateHistory = React.useEffectEvent(() => {
+    const next = readRoute(location.search, db, role);
+    const target = routeUrl(next);
+    if (target === url && location.search !== url) {
+      history.replaceState({ desk: url }, "", url);
+      return;
+    }
+    if (next.page === page && next.tab === tab) {
+      // A local back/forward action may return to a filtered list.
+      // Keep private search text out of the address and browser history.
+      for (const key of [
+        "q",
+        "min",
+        "max",
+        "Исполнитель",
+        "Инициатор",
+        "Сотрудник",
+      ])
+        if (filters[key]) next.filters[key] = filters[key];
+    }
+    const apply = () => {
+      home(next.page);
+      setDiscard(null);
+      ask(null);
+      setNote(false);
+      setPeriod("");
+      setStatus("");
+      setComment("");
+      focus(next.ticket);
+      setTab(next.tab);
+      setStack(next.stack);
+      setFilters(next.filters);
+      setOrderPage(next.orderPage);
+    };
+    if (busy || protect(apply)) history.pushState({ desk: url }, "", url);
+    else {
+      if (target !== location.search)
+        history.replaceState({ desk: target }, "", target);
+      apply();
+    }
+  });
+  useEffect(() => {
+    const onPop = () => navigateHistory();
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const storageFailed = useDeskPersistence({
     startedAt,
     guide,
@@ -337,6 +422,8 @@ export function useDeskModel() {
       setSeen,
     },
     queueState: {
+      orderPage,
+      setOrderPage,
       f,
       ok,
       filter,
@@ -358,7 +445,7 @@ export function useDeskModel() {
       extra,
       setExtra,
     },
-    editor: { form, comment, discard, setDiscard, startedAt },
+    editor: { form, comment, discard, setDiscard, startedAt, unsaved, protect },
     profile: { period, setPeriod, status, setStatus },
     composer: { drafts, setDraftError, note, setNote },
     dialogs: { popup, setPopup, confirm, ask },
