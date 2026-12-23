@@ -102,25 +102,23 @@ try {
     await click("#4821");
     await click("Корректировка");
     await checkFields();
-    const wallet = dialog.getByRole("combobox", { name: "Кошелёк" });
-    await choose(wallet, "Бонусный");
-    assert.equal(await wallet.innerText(), "Бонусный");
+    const direction = dialog.getByRole("combobox", { name: "Направление" });
+    await choose(direction, "Списание");
+    assert.equal(await direction.innerText(), "Списание");
     await page.keyboard.press("Escape");
     await click("Сбросить изменения");
-    await click("Игроки");
-    await click("P-100482");
-    for (const action of ["Корректировка", "Выдать бонус"]) {
-      await click(action);
-      await checkFields();
-      await close();
-    }
-    for (const tab of ["Кошелёк", "Раунды", "Бонусы", "Тикеты", "Аудит"]) {
+    await click("Клиенты");
+    await click("C-100482");
+    await click("Корректировка");
+    await checkFields();
+    await close();
+    for (const tab of ["Счёт", "Ордера", "Тикеты", "Аудит"]) {
       await dialog.getByRole("tab", { name: tab, exact: true }).click();
       await checkFields();
     }
     await close();
     await choose(page.locator("header .user"), 2);
-    await click("Апрувы");
+    await click("Согласования");
     await click("301");
     await checkFields();
     await close();

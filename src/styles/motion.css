@@ -32,7 +32,7 @@ tr[tabindex] {
   height: 2px;
   width: 1px;
   transform-origin: left;
-  background: var(--brand);
+  background: var(--desk-accent);
   pointer-events: none;
 }
 .expand {
@@ -54,14 +54,8 @@ nav {
   overflow: clip;
 }
 
-nav .logo {
-  padding-left: 3px;
-}
 nav button {
   overflow: clip;
-}
-nav .logo svg {
-  flex: none;
 }
 nav button svg {
   flex: none;

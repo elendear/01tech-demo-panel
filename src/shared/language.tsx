@@ -22,8 +22,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   );
   useLayoutEffect(() => {
     document.documentElement.lang = language;
-    document.title =
-      language === "en" ? "NordBet · Support" : "NordBet · Поддержка";
   }, [language]);
   return (
     <Locale.Provider value={language}>

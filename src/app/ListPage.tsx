@@ -8,12 +8,12 @@ import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   staff,
-  brands,
+  plans,
   statuses,
   cats,
   priorities,
-  providers,
-  games,
+  exchanges,
+  symbols,
   date,
 } from "@/src/domain/data";
 import { TabLine, Toolbar } from "@/src/shared/motion";
@@ -24,8 +24,9 @@ import { pages, tabs } from "@/src/app/navigation";
 import { useDesk } from "@/src/app/useDeskModel";
 import TicketTable from "@/src/features/tickets/TicketTable";
 
-import PlayersTable from "@/src/features/players/PlayersTable";
-import RoundsTable from "@/src/features/rounds/RoundsTable";
+import { Portfolios } from "@/src/features/clients/Portfolios";
+import ClientsTable from "@/src/features/clients/ClientsTable";
+import OrdersTable from "@/src/features/orders/OrdersTable";
 import ApprovalsTable from "@/src/features/approvals/ApprovalsTable";
 import AuditTable from "@/src/features/audit/AuditTable";
 export default function ListPage() {
@@ -44,20 +45,21 @@ export default function ListPage() {
       queue,
       setExtra,
     },
-    data: { tickets, people, rounds, requests, logs },
+    data: { tickets, people, orders, requests, logs },
     display: { updated, setLoading, setUpdated, loading },
-    session: { role, brand, switchBrand },
+    session: { role },
     activity: { change },
   } = useDesk();
   const Listing =
-    [TicketTable, PlayersTable, RoundsTable, ApprovalsTable][page] ??
-    AuditTable;
+    [TicketTable, ClientsTable, OrdersTable, ApprovalsTable, Portfolios][
+      page
+    ] ?? AuditTable;
   const pick = (k, options, label = "Все статусы") => (
     <Select
       key={k}
       name={k}
       searchable={[
-        "Игра",
+        "Тикер",
         "Исполнитель",
         "Сотрудник",
         "Инициатор",
@@ -73,7 +75,7 @@ export default function ListPage() {
   const excluded = visibleChecked.length - selected.length;
   const hiddenFilters =
     page === 0 && !extra
-      ? ["Исполнитель", "VIP", "SLA"].filter((key) => f[key])
+      ? ["Исполнитель", "Тариф", "SLA"].filter((key) => f[key])
       : [];
   const invalidBounds =
     page === 3
@@ -85,7 +87,9 @@ export default function ListPage() {
     <main
       key={page}
       className={
-        ["tickets", "players", "rounds", "approvals", "", "audit"][page]
+        ["tickets", "clients", "orders", "approvals", "portfolios", "audit"][
+          page
+        ]
       }
     >
       <div className="row title">
@@ -95,9 +99,9 @@ export default function ListPage() {
             [
               tickets.length,
               people.length,
-              rounds.length,
+              orders.length,
               requests.length,
-              0,
+              people.length,
               logs.length,
             ][page]
           }
@@ -151,9 +155,9 @@ export default function ListPage() {
                 [
                   "Поиск по тикетам",
                   "Имя, ID, email или телефон",
-                  "Раунд или игрок",
-                  "Заявка, тикет или игрок",
-                  "",
+                  "Ордер, тикер или клиент",
+                  "Заявка, тикет или клиент",
+                  "Клиент, счёт или тикер",
                   "Детали или тикет",
                 ][page],
               )}
@@ -179,27 +183,23 @@ export default function ListPage() {
           ) : page === 1 ? (
             <>
               {pick("KYC", ["Пройден", "На проверке"], "Все статусы KYC")}
-              {pick(
-                "VIP",
-                ["Gold", "Platinum", "Silver", "Без VIP"],
-                "Все уровни VIP",
-              )}
+              {pick("Тариф", plans, "Все тарифы")}
             </>
           ) : page === 2 ? (
             <>
-              {pick("Провайдер", providers, "Все провайдеры")}
-              {pick("Игра", games, "Все игры")}
-              {pick("Статус", [
-                "Завершён",
-                "В процессе",
-                "Не закрыт",
-                "Отменён",
-              ])}
+              {pick("Биржа", exchanges, "Все биржи")}
+              {pick("Тикер", symbols, "Все тикеры")}
+              {pick("Статус", ["Исполнен", "Открыт", "Отменён"])}
               {pick(
                 "Сверка",
-                ["Расхождение", "Совпадает"],
+                ["Расхождение", "Совпадает", "Нет сделки"],
                 "Все результаты сверки",
               )}
+            </>
+          ) : page === 4 ? (
+            <>
+              {pick("Тикер", symbols, "Все тикеры")}
+              {pick("Тариф", plans, "Все тарифы")}
             </>
           ) : page === 3 ? (
             <>
@@ -261,7 +261,7 @@ export default function ListPage() {
             <div className="row applied-filters">
               {hiddenFilters.map((key) => {
                 const label =
-                  (key === "VIP" ? "" : tr(key) + " · ") + tr(f[key]);
+                  (key === "Тариф" ? "" : tr(key) + " · ") + tr(f[key]);
                 return (
                   <Button
                     key={key}
@@ -281,14 +281,8 @@ export default function ListPage() {
                 [...staff, "Не назначен"],
                 "Все исполнители",
               )}
-              {pick("VIP", ["Только VIP", "Без VIP"], "Все VIP-статусы")}
+              {pick("Тариф", plans, "Все тарифы")}
               {pick("SLA", slaRanges, "Все сроки SLA")}
-              <Select
-                label="Все бренды"
-                value={brand}
-                options={brands}
-                on={switchBrand}
-              />
             </div>
           )}
         </Toolbar>
@@ -297,7 +291,7 @@ export default function ListPage() {
             {tr("Выбрано")} {visibleChecked.length}
             {excluded > 0 && (
               <span className="muted" role="status">
-                {tr("Пропущено из-за самоисключения —")} {excluded}
+                {tr("Пропущено из-за блокировки —")} {excluded}
               </span>
             )}
             {!!selected.length && (

@@ -25,7 +25,7 @@ try {
     await login(p);
 
     await click("Фильтры");
-    await choose(el('button[aria-label="VIP"]'), "Только VIP");
+    await choose(el('button[aria-label="Тариф"]'), "Basic");
     await choose(el('button[aria-label="Исполнитель"]'), "Игорь Петров");
     await click("Фильтры");
     await p.reload();
@@ -37,14 +37,14 @@ try {
     await el(".applied-filters button").click();
     assert.equal(await el("tbody tr").count(), 15);
 
-    await click("Игроки");
+    await click("Клиенты");
     await el(".search input").fill("+46 70 000 30 30");
     assert.equal(await el("tbody tr").count(), 1);
     await press("Control+k");
     const search = el("dialog input");
     await search.fill("+46 70 000 30 30");
     assert.match(await el(".result").innerText(), /Marta Kowalska/);
-    await search.fill("Polar Rush");
+    await search.fill("Xetra");
     assert.match(
       await el(".result").first().innerText(),
       /Marta Kowalska.*\d\d:\d\d/,
@@ -66,7 +66,7 @@ try {
     await role(2);
     assert.equal(await draft.inputValue(), "");
     await draft.fill("Мария — заметка");
-    await click("Ответ игроку");
+    await click("Ответ клиенту");
     await draft.press("Enter");
     await el('article textarea[aria-invalid="true"]').waitFor();
     await draft.fill("Мария — ответ");
@@ -80,7 +80,7 @@ try {
       assert.equal(await draft.inputValue(), name + " — ответ");
       await click("Внутренняя заметка");
       assert.equal(await draft.inputValue(), name + " — заметка");
-      await click("Ответ игроку");
+      await click("Ответ клиенту");
     }
 
     await click("Корректировка");
@@ -121,7 +121,7 @@ try {
     await p.close();
     console.log(
       colorScheme,
-      "filters, phone, round search, role drafts, amounts and discard OK",
+      "filters, phone, order search, role drafts, amounts and discard OK",
     );
   }
 } finally {

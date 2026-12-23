@@ -22,13 +22,12 @@ export type GuideAction =
   | { kind: "reply"; ticket: Ticket }
   | { kind: "audit"; entry: Log; audit: Log[] };
 
-function isMissingPayout(r: Request) {
+function isMissingSettlement(r: Request) {
   return (
     r.t.id === 4821 &&
     r.type === "Начисление" &&
-    r.wallet === "cash" &&
     r.amount === 640 &&
-    (!r.rid || r.rid === "R-884261")
+    r.orderId === "O-884261"
   );
 }
 
@@ -53,14 +52,14 @@ export const tasks: Task[] = [
     text: "В начале смены выберите самое срочное из доступных обращений без исполнителя и возьмите его в работу.",
   },
   {
-    title: "Незачисленный выигрыш",
-    matches: (a) => a.kind === "submit" && isMissingPayout(a.request),
+    title: "Расчёты по сделке",
+    matches: (a) => a.kind === "submit" && isMissingSettlement(a.request),
     role: 1,
-    text: "Marta Kowalska сообщает, что выиграла €640, но деньги на баланс не поступили. Выясните, что произошло, и инициируйте исправление ситуации.",
+    text: "Marta Kowalska не получила €640 после продажи акций SAP. Сверьте исполненный ордер со счётом и запросите корректировку по ордеру.",
   },
   {
     title: "Проверка начисления",
-    matches: (a) => a.kind === "approve" && isMissingPayout(a.request),
+    matches: (a) => a.kind === "approve" && isMissingSettlement(a.request),
     role: 2,
     text: "Сотрудник поддержки запросил начисление €640 для Marta Kowalska. Проверьте, обоснован ли запрос, и примите решение.",
   },
@@ -68,13 +67,13 @@ export const tasks: Task[] = [
     title: "Запрос на восстановление доступа",
     matches: (a) => a.kind === "reply" && a.ticket.id === 4819,
     role: 1,
-    text: "Erik Lindqvist спрашивает, можно ли снять самоисключение и вернуть доступ к аккаунту. Разберитесь в ситуации и ответьте игроку.",
+    text: "Erik Lindqvist хочет снять блокировку счёта. Проверьте ограничения и подскажите клиенту, какой документ запросили.",
   },
   {
-    title: "Решение по бонусу",
+    title: "Спорная комиссия",
     matches: (a) => a.kind === "reject" && a.request.id === 301,
     role: 3,
-    text: "Tomás Rivera не соответствует условиям акции. Рассмотрите заявку на бонус для него и сообщите сотруднику, который её подал, причину своего решения.",
+    text: "Комиссия за обслуживание счёта Tomás Rivera соответствует тарифу Pro. Рассмотрите запрос на возврат и объясните решение сотруднику.",
   },
   {
     title: "Распределение обращений",
@@ -97,8 +96,8 @@ export const tasks: Task[] = [
         a.audit.find(
           (l) =>
             l.action === "Заявка одобрена" &&
-            l.t.p.id === "P-100482" &&
-            l.operation?.wallet === "cash",
+            l.t.p.id === "C-100482" &&
+            l.operation?.orderId === "O-884261",
         ),
     role: 3,
     text: "Кто запросил и кто одобрил последнюю корректировку баланса Marta Kowalska? Назовите сумму операции и номер связанного обращения.",

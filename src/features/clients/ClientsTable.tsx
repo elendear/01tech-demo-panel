@@ -2,13 +2,13 @@ import * as I from "lucide-react";
 import { useTranslate } from "@/src/shared/language";
 import { Hint } from "@/components/ui/tooltip";
 import { money } from "@/src/domain/data";
-import { match, playerText } from "@/src/domain/search";
+import { match, clientText } from "@/src/domain/search";
 import { Table } from "@/src/shared/Table";
 import { Tag } from "@/src/shared/format";
-import { PlayerIdentity } from "@/src/features/players/PlayerIdentity";
+import { ClientIdentity } from "@/src/features/clients/ClientIdentity";
 import { useDesk } from "@/src/app/useDeskModel";
 
-export default function PlayersTable() {
+export default function ClientsTable() {
   const tr = useTranslate();
   const {
     data: { people },
@@ -17,40 +17,40 @@ export default function PlayersTable() {
   } = useDesk();
   const list = people.filter(
     (p) =>
-      match(playerText(p), f.q, p.phone) &&
+      match(clientText(p), f.q, p.phone) &&
       ok("KYC", p.kyc) &&
-      ok("VIP", p.vip || "Без VIP"),
+      ok("Тариф", p.plan),
   );
   return (
     <Table
       amountColumn={6}
       widths={[17, 11, 12, 24, 8, 6, 9, 13]}
       heads={[
-        "Игрок",
-        "Бренд",
+        "Клиент",
+        "Счёт",
         "Страна",
         "Email",
-        "VIP",
+        "Тариф",
         "KYC",
         "Баланс",
         "Статус",
       ]}
       values={list.map((p) => [
         p.name,
-        p.brand,
+        p.account,
         p.country,
         p.email,
-        p.vip,
+        p.plan,
         p.kyc,
         p.cash,
-        p.blocked ? "Самоисключение" : "Активен",
+        p.blocked ? "Блокировка" : "Активен",
       ])}
       rows={list.map((p) => [
-        <PlayerIdentity player={p} />,
-        p.brand,
+        <ClientIdentity client={p} />,
+        p.account,
         p.country,
         p.email,
-        p.vip || "—",
+        p.plan,
         <Hint text={tr(p.kyc)}>
           <span
             role="img"
@@ -62,9 +62,9 @@ export default function PlayersTable() {
           </span>
         </Hint>,
         money(p.cash, p),
-        <Tag value={p.blocked ? "Самоисключение" : "Активен"} />,
+        <Tag value={p.blocked ? "Блокировка" : "Активен"} />,
       ])}
-      open={(i) => push("Игрок", list[i])}
+      open={(i) => push("Клиент", list[i])}
     />
   );
 }

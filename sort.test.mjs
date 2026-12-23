@@ -3,7 +3,7 @@ import { chromium } from "playwright-core";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 const server = await preview({
-  preview: { host: "127.0.0.1", port: 4195, strictPort: true },
+  preview: { host: "127.0.0.1", port: 4195 },
 });
 const browser = await chromium.launch({ channel: "chrome" });
 try {
@@ -12,7 +12,7 @@ try {
     reducedMotion: "reduce",
   });
   p.setDefaultTimeout(4000);
-  await p.goto("http://127.0.0.1:4195");
+  await p.goto(server.resolvedUrls.local[0]);
   await login(p);
   const el = (s) => p.locator(s),
     click = async (s) => el(s).first().click(),
@@ -46,13 +46,13 @@ try {
   await click('[aria-label="Следующий"]');
   assert.match(await el("article").innerText(), /4808/);
   await click("nav button:nth-of-type(3)");
-  await sort("Бренд");
-  assert.match(await el("tbody tr").first().innerText(), /LuckyFjord/);
+  await sort("Сторона");
+  assert.match(await el("tbody tr").first().innerText(), /Покупка/);
   await sort("Разница");
   await sort("Разница");
   assert.match(await el("tbody tr").first().innerText(), /640,00/);
   await click("tbody tr");
-  assert.match(await el("dialog").innerText(), /R-884261/);
+  assert.match(await el("dialog").innerText(), /O-884261/);
   await sort("Сумма");
   assert.match(await el("dialog tbody tr").first().innerText(), /0,00/);
   console.log("OK");

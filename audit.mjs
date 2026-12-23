@@ -5,7 +5,7 @@ import { chromium } from "playwright-core";
 import { preview } from "vite";
 import { mkdirSync, writeFileSync } from "node:fs";
 const server = await preview({
-  preview: { host: "127.0.0.1", port: 4198, strictPort: true },
+  preview: { host: "127.0.0.1", port: 4198 },
 });
 const browser = await chromium.launch({ channel: "chrome" });
 const fixedTime = process.argv.includes("--fixed-time");
@@ -21,7 +21,7 @@ try {
     });
     p.setDefaultTimeout(4500);
     if (fixedTime) await p.clock.setFixedTime(new Date("2026-12-20T12:00:00Z"));
-    await p.goto("http://127.0.0.1:4198");
+    await p.goto(server.resolvedUrls.local[0]);
     await login(p);
     await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     const el = (s) => p.locator(s),
@@ -50,12 +50,17 @@ try {
     for (const selector of ["header", ".box", "table", "th"])
       assert.equal(colors[selector], colors[".app"]);
     assert.equal(colors.nav, colors[".app"]);
-    assert.ok(await el("nav").evaluate((node) => {
-      const style = getComputedStyle(node);
-      return style.borderRightWidth === "1px" &&
-        style.borderRightStyle === "solid" &&
-        style.borderRightColor === getComputedStyle(document.querySelector("header")).borderBottomColor;
-    }));
+    assert.ok(
+      await el("nav").evaluate((node) => {
+        const style = getComputedStyle(node);
+        return (
+          style.borderRightWidth === "1px" &&
+          style.borderRightStyle === "solid" &&
+          style.borderRightColor ===
+            getComputedStyle(document.querySelector("header")).borderBottomColor
+        );
+      }),
+    );
     console.log(theme, colors[".app"], "nav", colors.nav);
     await click(".theme");
     await p.emulateMedia({ colorScheme: theme === "dark" ? "light" : "dark" });
@@ -151,12 +156,7 @@ try {
     await click('[aria-label="Параметры демо"]');
     await click(".swatch");
     await click('[aria-label="Параметры демо"]');
-    const brands = el("header .drop-trigger").first();
-    await choose(brands, "NordBet");
-    await check("nordbet");
-    await choose(brands, "LuckyFjord");
-    await check("luckyfjord");
-    await choose(brands, "Все бренды");
+
     await p.keyboard.press("j");
     await p.keyboard.press("j");
     await p.keyboard.press("Enter");
@@ -176,16 +176,16 @@ try {
     await click("tbody [role=checkbox]");
     await check("bulk");
     await el("tbody [role=checkbox]").first().uncheck();
-    await choose(el('button[aria-label="VIP"]'), "Только VIP");
+    await choose(el('button[aria-label="Тариф"]'), "Basic");
     await by("Фильтры");
     await check("active-filters");
     await click(".applied-filters button");
     await p.keyboard.press("Control+k");
     if (!(await el("dialog input:focus").count()))
       throw Error("Keyboard search");
-    await el("dialog input").fill("Polar Rush");
-    await check("round-results");
-    await el("dialog input").fill("P-100482");
+    await el("dialog input").fill("SAP");
+    await check("order-results");
+    await el("dialog input").fill("C-100482");
     for (const event of [{ isComposing: true }, { keyCode: 229 }]) {
       await el("dialog input").dispatchEvent("keydown", {
         key: "Enter",
@@ -195,7 +195,7 @@ try {
       assert.equal(await el("dialog input:focus").count(), 1);
     }
     await p.keyboard.press("Enter");
-    await el('dialog[aria-label="Игрок"]').waitFor();
+    await el('dialog[aria-label="Клиент"]').waitFor();
     await esc();
     await el(".search input").fill("zzzzz");
     await check("empty");
@@ -203,27 +203,27 @@ try {
     await by("#4821");
     await check("ticket");
     await click("aside .link");
-    await check("player");
+    await check("client");
     for (const [i, name] of [
-      [3, "bonuses"],
+      [3, "positions"],
       [4, "limits"],
       [5, "tickets"],
       [6, "notes"],
-      [7, "player-audit"],
+      [7, "client-audit"],
     ]) {
-      await el("dialog .player-tabs [role=tab]").nth(i).click();
+      await el("dialog .client-tabs [role=tab]").nth(i).click();
       await check(name);
     }
-    await by("Кошелёк");
+    await by("Счёт");
     await check("wallet");
     await click("dialog tbody tr");
     await check("transaction");
     await esc();
-    await by("Раунды");
+    await by("Ордера");
     await check("history");
     await choose(el("dialog .drop-trigger").first(), "За сутки");
-    await by("R-884261");
-    await check("round");
+    await by("O-884261");
+    await check("order");
     await esc();
     if (
       (await el("dialog .drop-trigger").first().getAttribute("data-value")) !==
@@ -233,7 +233,7 @@ try {
     await esc();
     await by("Корректировка");
     await check("form");
-    await checkDropdown('[aria-label="Раунд"]', "round-combobox");
+    await checkDropdown('[aria-label="Ордер"]', "order-combobox");
     assert.equal(await el("dialog[open]").count(), 1);
     await el(".form input[inputmode]").fill("-1");
     await check("invalid");
@@ -243,9 +243,7 @@ try {
     await el(".confirm-actions").waitFor();
     await check("discard");
     await by("Сбросить изменения");
-    await by("Выдать бонус");
-    await check("bonus");
-    await esc();
+
     await by("Очередь");
     await by("#4819");
     await check("blocked");
@@ -279,10 +277,11 @@ try {
     await p.setViewportSize({ width: 1280, height: 768 });
     await choose(el("header .user"), 2);
     for (const [i, page] of [
-      [2, "players"],
-      [3, "rounds"],
+      [2, "clients"],
+      [3, "orders"],
       [4, "approvals"],
-      [5, "audit"],
+      [5, "portfolios"],
+      [6, "audit"],
     ]) {
       await click("nav button:nth-of-type(" + i + ")");
       await check(page);

@@ -4,10 +4,11 @@ import { useLanguage, useTranslate } from "@/src/shared/language";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/dropdown";
 import { staff, statuses, priorities, money, Ticket } from "@/src/domain/data";
+import { positions } from "@/src/domain/portfolio";
 import { canManageTeam } from "@/src/domain/permissions";
-import { referenceText, Tag, PlayerHeading } from "@/src/shared/format";
+import { referenceText, Tag, ClientHeading } from "@/src/shared/format";
 import { sections } from "@/src/app/navigation";
-import { PlayerSummary } from "@/src/features/players/PlayerSummary";
+import { ClientSummary } from "@/src/features/clients/ClientSummary";
 import { SlaTimer } from "@/src/features/tickets/SlaTimer";
 import { useDesk } from "@/src/app/useDeskModel";
 import { Composer } from "./Composer";
@@ -17,7 +18,7 @@ export default function TicketWorkspace({ ticket: t }: { ticket: Ticket }) {
   const {
     queueState: { order },
     session: { role },
-    data: { db, rounds, tickets, requests },
+    data: { db, orders, tickets, requests },
     activity: { change },
     navigation: { push, returnTo, focus, visit },
   } = useDesk();
@@ -29,14 +30,14 @@ export default function TicketWorkspace({ ticket: t }: { ticket: Ticket }) {
   }, [t]);
   const p = t.p,
     i = order.indexOf(t),
-    rs = rounds.filter((r) => r.p === p),
+    rs = orders.filter((r) => r.p === p),
     tx = db.tx.filter((x) => x.p === p);
   const block = (n, body) => (
     <section>
       <Button
         variant="ghost"
         className="flat full"
-        onClick={() => push("Игрок", p, n)}
+        onClick={() => push("Клиент", p, n)}
       >
         {tr(
           n === 4 ? "Ограничения" : n === 5 ? "Связанные тикеты" : sections[n],
@@ -144,13 +145,13 @@ export default function TicketWorkspace({ ticket: t }: { ticket: Ticket }) {
                 {m.kind === "note" && tr("Внутренняя заметка")}
                 <time>{m.time}</time>
               </div>
-              {(m.kind === "player" || m.kind === "system"
+              {(m.kind === "client" || m.kind === "system"
                 ? language === "en" && m.en
                   ? m.en
                   : tr(m.text)
                 : m.text
               )
-                .split(/(R-\d+|TX-\d+|№\d+)/)
+                .split(/(O-\d+|TX-\d+|№\d+)/)
                 .map((part, k) => {
                   let item =
                     rs.find((r) => r.id === part) ||
@@ -163,8 +164,8 @@ export default function TicketWorkspace({ ticket: t }: { ticket: Ticket }) {
                       key={k}
                       onClick={() =>
                         push(
-                          part.startsWith("R")
-                            ? "Раунд"
+                          part.startsWith("O")
+                            ? "Ордер"
                             : part.startsWith("№")
                               ? "Заявка"
                               : "Транзакция",
@@ -190,19 +191,27 @@ export default function TicketWorkspace({ ticket: t }: { ticket: Ticket }) {
       </article>
       <aside>
         <section>
-          <PlayerHeading player={p} />
-          {<PlayerSummary player={p} />}
+          <ClientHeading client={p} />
+          {<ClientSummary client={p} />}
           <Button
             variant="link"
             className="link"
-            onClick={() => push("Игрок", p)}
+            onClick={() => push("Клиент", p)}
           >
             {tr("Открыть полную карточку")}
           </Button>
         </section>
         {block(
+          3,
+          <code>
+            {positions(p)
+              .map((x) => x.symbol + " × " + x.quantity)
+              .join(" · ")}
+          </code>,
+        )}
+        {block(
           4,
-          tr(p.blocked ? "Самоисключение" : "Лимит депозита · € 2 000 / месяц"),
+          tr(p.blocked ? "Блокировка" : "Лимит пополнения · € 2 000 / месяц"),
         )}
         {block(
           2,
@@ -212,7 +221,7 @@ export default function TicketWorkspace({ ticket: t }: { ticket: Ticket }) {
               title={tr(r.anomaly || r.status)}
               className={"flat full " + (r.anomaly ? "danger" : "")}
               key={r.id}
-              onClick={() => push("Раунд", r)}
+              onClick={() => push("Ордер", r)}
             >
               {r.anomaly && (
                 <>
@@ -221,9 +230,10 @@ export default function TicketWorkspace({ ticket: t }: { ticket: Ticket }) {
                 </>
               )}
               <span>
-                <span className="identifier">{r.id}</span> · {r.game}
+                <span className="identifier">{r.id}</span> · {r.symbol} ×{" "}
+                {r.quantity}
               </span>
-              <code className="end">{money(r.bet, p)}</code>
+              <code className="end">{money(r.gross, p)}</code>
             </Button>
           )),
         )}

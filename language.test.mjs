@@ -35,7 +35,13 @@ try {
     assert.equal(await p.locator("html").getAttribute("lang"), "en");
     assert.equal(await input.inputValue(), "Тест");
     await click("Queue");
-    for (const page of ["Ticket queue", "Players", "Rounds & bets", "Audit log"]) {
+    for (const page of [
+      "Ticket queue",
+      "Clients",
+      "Orders",
+      "Portfolios",
+      "Audit log",
+    ]) {
       await p.locator("nav").getByText(page, { exact: true }).click();
       await p.locator("tbody").waitFor();
       assert.doesNotMatch(await p.locator("body").innerText(), /[а-яё]/i);

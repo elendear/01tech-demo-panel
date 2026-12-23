@@ -5,7 +5,7 @@ import { parseAmount, amount } from "@/src/domain/finance";
 import { match } from "@/src/domain/search";
 import { Table } from "@/src/shared/Table";
 import { Tag } from "@/src/shared/format";
-import { PlayerIdentity } from "@/src/features/players/PlayerIdentity";
+import { ClientIdentity } from "@/src/features/clients/ClientIdentity";
 import { useDesk } from "@/src/app/useDeskModel";
 
 export default function ApprovalsTable() {
@@ -18,7 +18,7 @@ export default function ApprovalsTable() {
   } = useDesk();
   const list = requests.filter(
     (r) =>
-      match([r.id, r.t.id, r.rid, r.t.p.name, r.t.p.id].join(" "), f.q) &&
+      match([r.id, r.t.id, r.orderId, r.t.p.name, r.t.p.id].join(" "), f.q) &&
       ok("Статус", approvalStatus(role, r)) &&
       ok("Инициатор", staff[r.owner]) &&
       r.amount >= (f.min ? parseAmount(f.min) : 0) &&
@@ -31,11 +31,11 @@ export default function ApprovalsTable() {
       heads={[
         "№",
         "Тип",
-        "Игрок",
+        "Клиент",
         "Сумма",
         "Инициатор",
         "Тикет",
-        "Раунд",
+        "Ордер",
         "Время",
         "Статус",
       ]}
@@ -46,21 +46,21 @@ export default function ApprovalsTable() {
         r.amount,
         staff[r.owner],
         r.t.id,
-        r.rid,
+        r.orderId,
         r.time,
         approvalStatus(role, r),
       ])}
       rows={list.map((r) => [
         r.id,
         r.type,
-        <PlayerIdentity player={r.t.p} />,
+        <ClientIdentity client={r.t.p} />,
         amount(r),
         <>
           {tr(staff[r.owner])}
           <small>{tr(roles[r.owner])}</small>
         </>,
         "#" + r.t.id,
-        r.rid || "—",
+        r.orderId || "—",
         r.time,
         <Tag value={approvalStatus(role, r)} />,
       ])}

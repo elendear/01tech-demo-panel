@@ -1,12 +1,12 @@
 import { useTranslate } from "@/src/shared/language";
 import { Badge } from "@/components/ui/badge";
-import { Player } from "@/src/domain/data";
+import { Client } from "@/src/domain/data";
 
 // Keep identifiers and formatted amounts aligned even when embedded in prose.
 export function referenceText(text: string) {
   return text
     .split(
-      /((?:EXT-TX-|TX-|R-|P-|#|№)\d+|(?:€|SEK)\u00a0-?[\d\u00a0]+,\d{2}|\d+ FS)/g,
+      /((?:EXT-TX-|TX-|O-|C-|A-|#|№)\d+|(?:€|SEK)\u00a0-?[\d\u00a0]+,\d{2})/g,
     )
     .map((part, i) =>
       i % 2 ? (
@@ -26,25 +26,24 @@ export function Tag({ value }) {
       className={
         "tag " +
         ([
-          "Самоисключение",
+          "Блокировка",
           "Заблокирован",
           "Эскалация",
           "Отклонена",
-          "Не закрыт",
           "Требует Head",
         ].includes(value)
           ? "red"
           : [
                 "Решён",
                 "Одобрена",
-                "Завершён",
+                "Исполнен",
                 "Применена",
                 "Выполнена",
                 "Пройден",
                 "Активен",
               ].includes(value)
             ? "green"
-            : ["В работе", "В процессе"].includes(value)
+            : ["В работе", "Открыт"].includes(value)
               ? "orange"
               : value === "Отменён"
                 ? "cancelled"
@@ -57,13 +56,12 @@ export function Tag({ value }) {
     </Badge>
   );
 }
-export function PlayerHeading({ player }: { player: Player }) {
+export function ClientHeading({ client }: { client: Client }) {
   return (
-    <h2 className="player-heading">
+    <h2 className="client-heading">
       <span>
-        {player.name} <span className="player-id">{player.id}</span>
+        {client.name} <span className="client-id">{client.id}</span>
       </span>
-      <span className="player-brand">{player.brand}</span>
     </h2>
   );
 }

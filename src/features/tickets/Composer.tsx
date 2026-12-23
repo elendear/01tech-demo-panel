@@ -1,5 +1,5 @@
 import { useTranslate } from "@/src/shared/language";
-import { scheduleReply, templates } from "@/src/features/tickets/playerReplies";
+import { scheduleReply, templates } from "@/src/features/tickets/clientReplies";
 import { Button } from "@/components/ui/button";
 import { Validation } from "@/components/ui/validation";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,7 +40,7 @@ export function Composer({
   return (
     <section>
       <div className="row">
-        {["Ответ игроку", "Внутренняя заметка"].map((x, i) => (
+        {["Ответ клиенту", "Внутренняя заметка"].map((x, i) => (
           <Button
             variant="ghost"
             key={x}
@@ -57,14 +57,14 @@ export function Composer({
         errors={{
           draft:
             !text.trim() &&
-            (note ? "Введите текст заметки." : "Напишите ответ игроку."),
+            (note ? "Введите текст заметки." : "Напишите ответ клиенту."),
         }}
       >
         {({ field, message, validate }) => (
           <>
             <Textarea
               {...field("draft")}
-              aria-label={tr(note ? "Внутренняя заметка" : "Ответ игроку")}
+              aria-label={tr(note ? "Внутренняя заметка" : "Ответ клиенту")}
               className={note ? "note" : ""}
               value={text}
               placeholder={tr(

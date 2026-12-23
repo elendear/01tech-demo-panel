@@ -1,4 +1,4 @@
-import { Player } from "@/src/domain/data";
+import { Client } from "@/src/domain/data";
 
 export function match(v: string, q = "", phone?: string) {
   const term = q.trim().toLowerCase();
@@ -10,5 +10,5 @@ export function match(v: string, q = "", phone?: string) {
   );
 }
 
-export const playerText = (p: Player) =>
-  [p.id, p.name, p.email, p.phone].join(" ");
+export const clientText = (p: Client) =>
+  [p.id, p.account, p.name, p.email, p.phone].join(" ");

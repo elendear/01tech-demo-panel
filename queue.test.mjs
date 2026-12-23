@@ -4,13 +4,13 @@ import { chromium } from "playwright-core";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 const server = await preview({
-  preview: { host: "127.0.0.1", port: 4197, strictPort: true },
+  preview: { host: "127.0.0.1", port: 4197 },
 });
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const p = await browser.newPage({ viewport: { width: 1703, height: 1261 } });
   p.setDefaultTimeout(4000);
-  await p.goto("http://127.0.0.1:4197");
+  await p.goto(server.resolvedUrls.local[0]);
   await login(p);
   const el = (s) => p.locator(s),
     click = async (s) => el(s).first().click(),
@@ -65,28 +65,21 @@ try {
   await el("dialog").waitFor();
   await p.keyboard.press("Escape");
   await el("dialog").waitFor({ state: "detached" });
-  const brands = el("header .drop-trigger").first(),
-    logos = new Set(),
-    colors = new Set();
-  for (const x of ["", "NordBet", "LuckyFjord"]) {
-    await choose(brands, x || "Все бренды");
-    const logo = el(".logo");
-    assert.equal(await logo.innerText(), x);
-    assert.equal(
-      await logo.getByRole("img", { name: "01.tech" }).count(),
-      x ? 0 : 1,
-    );
-    logos.add(await logo.locator("svg").innerHTML());
-    colors.add(
-      await el(".app").evaluate((x) =>
-        getComputedStyle(x).getPropertyValue("--brand"),
-      ),
-    );
-    assert.equal(await el("tbody tr").count(), x ? 10 : 20);
-  }
-  assert.equal(logos.size, 3);
-  assert.equal(colors.size, 3);
-  console.log("Selection, SLA, branding and profiles OK");
+  assert.equal(await el(".logo").innerText(), "Invest Support");
+  assert.equal(await el(".logo img").count(), 0);
+  await click("nav button:nth-of-type(5)");
+  assert.equal(await el("tbody tr").count(), 20);
+  await el("tbody tr").first().click();
+  assert.match(await el("dialog").innerText(), /SAP/);
+  assert.equal(await el("dialog tbody tr").count(), 3);
+  await el("dialog").getByRole("tab", { name: "Счёт", exact: true }).click();
+  await el("dialog tbody tr").filter({ hasText: "O-884259" }).click();
+  await el("dialog")
+    .last()
+    .getByRole("button", { name: /O-884259/ })
+    .click();
+  assert.match(await el("dialog").last().innerText(), /ASML/);
+  console.log("Selection, SLA, clients, portfolios and execution links OK");
 } finally {
   await browser.close();
   server.httpServer.close();

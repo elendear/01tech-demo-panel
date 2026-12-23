@@ -6,17 +6,49 @@ type Reply = { text: string; en: string };
 function details(db: Data, t: Ticket): Reply {
   const { p } = t;
   if (t.id === 4821 || t.id === 4814) {
-    const round = db.rounds.find((r) => r.p === p && r.j === 0);
-    if (round) {
-      const { time, game, id, win, bet } = round;
+    const order = db.orders.find((r) => r.p === p && r.j === 0);
+    if (order) {
+      const { time, symbol, id, expected, quantity } = order;
       return t.id === 4821
         ? {
-            text: `Играла в ${game} ${time}. Выигрыш — ${money(win, p)}. Нашла номер раунда — ${id}.`,
-            en: `I played ${game} on ${time} and won ${money(win, p)}. I found the round ID — ${id}.`,
+            text:
+              "Продала " +
+              quantity +
+              " SAP на сумму " +
+              money(expected, p) +
+              ". Ордер " +
+              id +
+              ", " +
+              time +
+              ".",
+            en:
+              "I sold " +
+              quantity +
+              " SAP shares for " +
+              money(expected, p) +
+              ". Order " +
+              id +
+              ", " +
+              time +
+              ".",
           }
         : {
-            text: `Ставка на ${money(bet, p)} в ${game}, ${time}. В истории вижу раунд ${id}.`,
-            en: `I bet ${money(bet, p)} on ${game} on ${time}. The round in my history is ${id}.`,
+            text:
+              "Ордер " +
+              id +
+              " на продажу " +
+              symbol +
+              " от " +
+              time +
+              ". Статус не меняется.",
+            en:
+              "My sell order " +
+              id +
+              " for " +
+              symbol +
+              " from " +
+              time +
+              " has not changed status.",
           };
     }
   }
@@ -34,7 +66,7 @@ function details(db: Data, t: Ticket): Reply {
   if (t.cat === "Вывод" || t.id === 4811) {
     const withdrawal = t.cat === "Вывод";
     const tx = db.tx.find(
-      (x) => x.p === p && x.type === (withdrawal ? "Вывод" : "Ставка"),
+      (x) => x.p === p && x.type === (withdrawal ? "Вывод" : "Комиссия"),
     );
     if (tx) {
       const sum = money(Math.abs(tx.sum), p);
@@ -49,10 +81,10 @@ function details(db: Data, t: Ticket): Reply {
           };
     }
   }
-  if (t.cat === "Бонус")
+  if (t.cat === "Комиссии")
     return {
-      text: "У меня вопрос про бонус. Подскажите, где посмотреть, за какие ставки его начисляют?",
-      en: "I’m asking about the bonus. Where can I see which bets qualify?",
+      text: "Где посмотреть расчёт комиссии по моему тарифу?",
+      en: "Where can I see the fee breakdown for my plan?",
     };
   return {
     text: `У меня вопрос по теме «${t.title}». Подскажите, какую именно операцию нужно найти?`,
@@ -84,11 +116,10 @@ const responses: Record<string, (db: Data, t: Ticket) => Reply> = {
       text: "Хорошо, подожду. Уведомление придёт сюда или на почту?",
       en: "Okay, I’ll wait. Will you let me know here or by email?",
     }),
-  "К сожалению, условия акции не выполнены, поэтому начислить бонус не получится.":
-    () => ({
-      text: "А какое именно условие не выполнено? Хочу понять, смогу ли ещё получить бонус.",
-      en: "Which requirement did I miss? I’d like to know if I can still qualify for the bonus.",
-    }),
+  "Мы сверили комиссию с вашим тарифом. Сумма списана верно.": () => ({
+    text: "Понял, а где найти отчёт по сделкам?",
+    en: "Understood. Where can I find my trade report?",
+  }),
 };
 
 export const templates = Object.keys(responses);
@@ -119,7 +150,7 @@ export function deliverReplies(db: Data, now: number) {
     while (queue?.length && queue[0].due <= now) {
       const { due, text, en, recipient } = queue.shift()!;
       t.updated = formatDate(due);
-      t.feed.push({ who: t.p.name, time: t.updated, kind: "player", text, en });
+      t.feed.push({ who: t.p.name, time: t.updated, kind: "client", text, en });
       // Older drafts in storage have no recipient. The author is in the audit log.
       const owner =
         recipient ??

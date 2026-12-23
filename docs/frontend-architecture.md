@@ -9,7 +9,7 @@
 | Изменить вход, заглушку для телефона или начальную тему | [main.tsx](../main.tsx) и [Login](../src/features/auth/Login.tsx) |
 | Изменить шапку, меню или порядок боковых панелей | [Header](../src/app/Header.tsx), [Sidebar](../src/app/Sidebar.tsx) и [Desk](../src/app/Desk.tsx) |
 | Найти состояние сеанса, выбранный тикет, фильтры или переходы | [useDeskModel](../src/app/useDeskModel.ts) |
-| Изменить отдельный экран | [Тикеты](../src/features/tickets), [игроки](../src/features/players), [раунды](../src/features/rounds), [апрувы](../src/features/approvals), [аудит](../src/features/audit), [поиск](../src/features/search) |
+| Изменить отдельный экран | [Тикеты](../src/features/tickets), [клиенты](../src/features/clients), [ордера](../src/features/orders), [согласования](../src/features/approvals), [аудит](../src/features/audit), [поиск](../src/features/search) |
 | Настроить корректировку или согласование | [Поля формы](../src/features/finance/OperationEditor.tsx), [лимиты ролей](../src/domain/permissions.ts) и [операции](../src/domain/finance.ts) |
 | Изменить задания | [Описание и условия](../src/features/onboarding/guide.tsx) и [автоматический переход](../src/features/onboarding/useGuide.ts) |
 | Найти общие элементы | [Таблица, диалоги, форматирование и переводы](../src/shared), [компоненты shadcn](../components/ui) и [стили](../src/styles) |
@@ -22,7 +22,7 @@
 
 **Время.** [Общие часы](../src/app/clock.ts) вычисляют прошедшее время от сохранённой точки отсчёта. На секунды подписаны [виджет смены](../src/features/shift/ShiftWidget.tsx) и [SLA тикета](../src/features/tickets/SlaTimer.tsx). При активном фильтре SLA [useQueue](../src/features/tickets/useQueue.ts) следит за изменением состава подходящих тикетов. [Симуляция ответов](../src/app/useReplies.ts) планирует таймер на ближайшую доставку и сверяет сроки при изменении видимости вкладки.
 
-**Черновики.** [Редактор ответа](../src/features/tickets/Composer.tsx) подписан на текст для выбранной роли, тикета и режима ввода. [Хранилище](../src/features/tickets/drafts.ts) синхронно сохраняет словарь черновиков в `support-demo.v1.drafts`. При первом открытии старого сеанса перенос выполняется до перезаписи основного снимка. Сброс удаляет оба ключа. Поля финансовой формы по-прежнему входят в основной снимок, поскольку форма ссылается на игрока и тикет.
+**Черновики.** [Редактор ответа](../src/features/tickets/Composer.tsx) подписан на текст для выбранной роли, тикета и режима ввода. [Хранилище](../src/features/tickets/drafts.ts) синхронно сохраняет словарь черновиков в `invest-desk.v1.drafts`. При первом открытии старого сеанса перенос выполняется до перезаписи основного снимка. Сброс удаляет оба ключа. Поля финансовой формы по-прежнему входят в основной снимок, поскольку форма ссылается на клиента и тикет.
 
 ## Что изменилось в замерах
 

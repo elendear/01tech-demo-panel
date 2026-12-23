@@ -14,7 +14,7 @@ import {
   statuses,
   date,
   Ticket,
-  Player,
+  Client,
   Request,
   Data,
 } from "@/src/domain/data";
@@ -45,15 +45,7 @@ export function useDeskModel() {
     [page, setPage] = useState(saved?.page ?? 0),
     [ticket, focus] = useState<Ticket | null>(saved?.ticket ?? null),
     [role, setRole] = useState(saved?.role ?? 1),
-    [brand, setBrand] = useState(saved?.brand ?? ""),
-    [palette, setPalette] = useState<Record<string, string>>(
-      saved?.palette ?? {
-        "": "#ff681c",
-        NordBet: "#64a6ff",
-        LuckyFjord: "#36cba0",
-      },
-    ),
-    color = palette[brand],
+    [color, setColor] = useState(saved?.color ?? "#64a6ff"),
     [tab, setTab] = useState(saved?.tab ?? 0),
     [filters, setFilters] = useState<Record<string, string>>(
       saved?.filters ?? {},
@@ -159,7 +151,7 @@ export function useDeskModel() {
       clearRetry();
     }
     setPopup("");
-    if (kind === "Игрок") {
+    if (kind === "Клиент") {
       setPeriod("");
       setStatus("");
     }
@@ -172,14 +164,8 @@ export function useDeskModel() {
     }
     setStack((s) => s.slice(0, -1));
   };
-  const visible = (p: Player) => !brand || p.brand === brand,
-    people = db.players.filter(visible),
-    tickets = db.tickets.filter((t) => visible(t.p)),
-    requests = db.requests.filter((r) => visible(r.t.p)),
-    rounds = db.rounds.filter((r) => visible(r.p)),
-    logs = db.audit.filter(
-      (a) => visible(a.t.p) && (canManageTeam(role) || role === a.actor),
-    );
+  const { clients: people, tickets, requests, orders } = db;
+  const logs = db.audit.filter((a) => canManageTeam(role) || role === a.actor);
   const f = filters,
     filter = (k, v) => {
       setFilters({ ...f, [k]: v });
@@ -199,8 +185,7 @@ export function useDeskModel() {
       page,
       ticket,
       role,
-      brand,
-      palette,
+      color,
       tab,
       filters,
       checked,
@@ -312,14 +297,7 @@ export function useDeskModel() {
       unread.length +
       (seen.includes(role) ? 0 : updates.length);
   const latest = unreadTickets[0];
-  function switchBrand(v) {
-    clearRetry();
-    setBrand(v);
-    clear(true);
-    focus(null);
-  }
-
-  function start(p: Player, r?: Data["rounds"][number], bonus = false) {
+  function start(p: Client, r?: Data["orders"][number]) {
     const choices = tickets.filter((t) => t.p === p);
     if (p.blocked || !choices.length) return;
     const context = ticket?.p === p ? ticket : undefined;
@@ -328,27 +306,23 @@ export function useDeskModel() {
       choices,
       chooseTicket: !context && choices.length > 1,
       t: context ?? (choices.length === 1 ? choices[0] : undefined),
-      rid: r?.id || "",
+      orderId: r?.id || "",
       value: r ? difference(r) : "",
-      type: bonus ? "Бонусные деньги" : "Начисление",
-      wallet: bonus ? "bonus" : "cash",
-      reason: r ? "Ошибка выплаты" : "",
-      text: r ? tr("Выигрыш не зачислен по раунду") + " " + r.id + "." : "",
-      x: 10,
-      days: 7,
-      bonus,
+      type: "Начисление",
+      reason: r ? "Ошибка расчётов" : "",
+      text: r ? tr("Не зачислены средства по ордеру") + " " + r.id + "." : "",
     };
     setForm({ ...initial, original: editorValues(initial) });
-    push(bonus ? "Выдать бонус" : "Корректировка", p);
+    push("Корректировка", p);
   }
   const edited = form.original
     ? editorValues(form) !== form.original
-    : Boolean(form.text || form.value || form.reason || form.rid);
+    : Boolean(form.text || form.value || form.reason || form.orderId);
 
   return {
     clock,
-    session: { role, setRole, brand, switchBrand, palette, setPalette, color },
-    data: { db, tickets, people, rounds, requests, logs, visible },
+    session: { role, setRole, color, setColor },
+    data: { db, tickets, people, orders, requests, logs },
     navigation: {
       page,
       ticket,
@@ -421,6 +395,6 @@ export type DeskModel = ReturnType<typeof useDeskModel>;
 export const DeskContext = createContext<DeskModel | null>(null);
 export function useDesk() {
   const desk = useContext(DeskContext);
-  if (!desk) throw new Error("Missing desk provider");
+  if (!desk) throw new Error("Missing desk exchange");
   return desk;
 }

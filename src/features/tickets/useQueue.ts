@@ -4,7 +4,7 @@ import { type Sort } from "@/src/app/storage";
 import { useEffect, useSyncExternalStore } from "react";
 import { staff, statuses, priorities, Ticket } from "@/src/domain/data";
 import { slaRange } from "@/src/domain/sla";
-import { match, playerText } from "@/src/domain/search";
+import { match, clientText } from "@/src/domain/search";
 import { compare } from "@/src/shared/sort";
 import { type Clock } from "@/src/app/clock";
 
@@ -56,7 +56,7 @@ export function useQueue({
     t.id,
     t.title,
     t.p.name,
-    t.p.brand,
+    t.p.account,
     t.cat,
     priorities.indexOf(t.priority),
     t.s,
@@ -68,7 +68,7 @@ export function useQueue({
     .filter(
       (t) =>
         match(
-          "#" + t.id + " " + tr(t.title) + " " + playerText(t.p),
+          "#" + t.id + " " + tr(t.title) + " " + clientText(t.p),
           f.q,
           t.p.phone,
         ) &&
@@ -77,7 +77,7 @@ export function useQueue({
         ok("Категория", t.cat) &&
         ok("Исполнитель", staff[t.a] || "Не назначен") &&
         (!range || included.has(t.id)) &&
-        ok("VIP", t.p.vip ? "Только VIP" : "Без VIP"),
+        ok("Тариф", t.p.plan),
     )
     .sort((a, b) =>
       compare(

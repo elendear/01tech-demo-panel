@@ -7,7 +7,7 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: color-mix(in srgb, var(--brand) 3%, var(--surface));
+  background: color-mix(in srgb, var(--desk-accent) 3%, var(--surface));
 }
 .guide-bar::before {
   content: "";
@@ -15,7 +15,7 @@
   inset: 0 -25%;
   z-index: -1;
   pointer-events: none;
-  color: var(--brand);
+  color: var(--desk-accent);
   background:
     radial-gradient(ellipse 29% 160% at 24% 0%, currentColor, transparent),
     radial-gradient(ellipse 24% 145% at 55% 110%, color-mix(in srgb, currentColor 78%, white), transparent),

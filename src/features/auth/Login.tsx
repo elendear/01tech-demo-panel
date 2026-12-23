@@ -4,11 +4,11 @@ import { Eye, EyeOff, Monitor } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ThemeButton } from "@/src/shared/motion";
-import { TechLogo } from "@/src/shared/TechLogo";
+import { DeskLogo } from "@/src/shared/DeskLogo";
 import "@/src/styles/login.css";
 
 // Public demo only. Never store passwords or use this as an authorization boundary.
-const key = "support-demo.signed-in";
+const key = "invest-desk.signed-in";
 export function useDemoSession() {
   const [signedIn, setSignedIn] = useState(() => {
     try {
@@ -48,11 +48,9 @@ function PhoneNotice() {
       <h1>{tr("Откройте прототип на компьютере")}</h1>
       <p>
         {tr(
-          "Панель поддержки рассчитана на большой экран. На телефоне можно посмотреть видео или прочитать кейс.",
+          "Для работы с ордерами, портфелями и обращениями клиентов нужен большой экран.",
         )}
       </p>
-      <a href="/demo.mp4">{tr("Смотреть видео")} · 0:38</a>
-      <a href="/case.pdf">{tr("Читать кейс")} · PDF</a>
     </section>
   );
 }
@@ -93,11 +91,10 @@ export function Login({
   return (
     <div
       className={dark ? "app login dark" : "app login"}
-      data-orange="true"
-      style={{ "--brand": "#ff681c" } as CSSProperties}
+      style={{ "--desk-accent": "#64a6ff" } as CSSProperties}
     >
       <div role="banner" className="login-top">
-        <TechLogo />
+        <DeskLogo />
         <LanguageSwitch />
         <ThemeButton dark={dark} toggle={toggle} />
       </div>
@@ -128,7 +125,7 @@ export function Login({
             }}
           >
             <h1 id="login-title">{tr("Вход для сотрудников")}</h1>
-            <p>{tr("Панель службы поддержки")}</p>
+            <p>{tr("Поддержка инвестиционной платформы")}</p>
             <label htmlFor="login-email">{tr("Рабочая почта")}</label>
             <Input
               id="login-email"
@@ -181,7 +178,7 @@ export function Login({
       <footer>
         {tr(
           phone
-            ? "Панель службы поддержки"
+            ? "Поддержка инвестиционной платформы"
             : "Демоверсия · Используйте только тестовые данные",
         )}
       </footer>

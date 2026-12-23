@@ -7,61 +7,81 @@ import {
 } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { money } from "@/src/domain/data";
-import { type Round, difference, existing } from "@/src/domain/finance";
+import { type Order, difference, existing } from "@/src/domain/finance";
 import { Table } from "@/src/shared/Table";
 import { Tag } from "@/src/shared/format";
-import { Reconciliation } from "@/src/features/rounds/Reconciliation";
+import { Reconciliation } from "@/src/features/orders/Reconciliation";
 import { useDesk } from "@/src/app/useDeskModel";
 
-export default function RoundPanel({ round: r }: { round: Round }) {
+const eventNames: Record<string, string> = {
+  submitted: "Ордер отправлен",
+  filled: "Исполнение",
+  settlement: "Расчёты",
+  cancelled: "Отмена",
+};
+
+export default function OrderPanel({ order: r }: { order: Order }) {
   const tr = useTranslate();
   const {
-    data: { requests, rounds },
+    data: { requests, orders },
     navigation: { push, start },
   } = useDesk();
   const { p } = r,
-    req = existing(requests, rounds, r.id),
-    rollback = r.callbacks.some((x) => x.type === "rollback"),
-    stuck = r.anomaly === "Раунд завис" || r.status === "В процессе",
+    req = existing(requests, orders, r.id),
+    cancelled = r.status === "Отменён",
+    stuck = r.status === "Открыт",
     missing = difference(r) > 0;
   const steps = [
-    { label: "Ставка", time: r.time, amount: r.bet, source: "Платформа" },
-    {
-      label: rollback ? "Возврат" : "Результат",
-      time: stuck ? null : r.time,
-      amount: r.win,
-      source: "Провайдер",
-    },
-    {
-      label: "Выплата",
-      time: stuck ? null : r.time,
-      amount: r.initialPaid,
-      source: "Кошелёк",
-    },
+    { label: r.side, time: r.time, amount: r.gross, source: "Платформа" },
+    ...(!stuck
+      ? [
+          {
+            label: cancelled ? "Отмена" : "Исполнение",
+            time: r.time,
+            amount: r.expected,
+            source: "Биржа",
+          },
+        ]
+      : []),
+    ...(!stuck && !cancelled
+      ? [
+          {
+            label: "По счёту",
+            time: r.time,
+            amount: r.initialPaid,
+            source: "Счёт",
+          },
+        ]
+      : []),
     ...requests
       .filter(
-        (x) => x.rid === r.id && ["Одобрена", "Применена"].includes(x.status),
+        (x) =>
+          x.orderId === r.id && ["Одобрена", "Применена"].includes(x.status),
       )
       .reverse()
       .map((x) => ({
         label: "Корректировка №" + x.id,
         time: x.appliedAt,
         amount: x.amount,
-        source: "Кошелёк",
+        source: "Счёт",
       })),
   ];
   return (
     <>
       <h2>
-        <span className="identifier">{r.id}</span> · {r.game}
+        <span className="identifier">{r.id}</span> · {r.symbol}
       </h2>
-      {r.provider} · {p.brand} · {r.time} <Tag value={r.status} />
+      {r.exchange} · {p.account} · {r.time} <Tag value={r.status} />
       <p>
-        {p.name}
+        {p.name} · {tr(r.side)} · {r.quantity} × {money(r.price, p)}
         {r.anomaly && " · " + tr(r.anomaly)}
       </p>
       <h3>{tr("Сверка")}</h3>
-      {<Reconciliation round={r} />}
+      {stuck || cancelled ? (
+        <p>{tr("Сделки нет. Расчёты не проводились.")}</p>
+      ) : (
+        <Reconciliation order={r} />
+      )}
       {req ? (
         <Button variant="outline" onClick={() => push("Заявка", req)}>
           {tr("Корректировка №")}
@@ -73,18 +93,18 @@ export default function RoundPanel({ round: r }: { round: Round }) {
           className="primary"
           disabled={!missing || p.blocked}
           title={tr(
-            p.blocked ? "Самоисключение" : !missing ? "Нет расхождения" : "",
+            p.blocked ? "Блокировка" : !missing ? "Нет расхождения" : "",
           )}
           onClick={() => start(p, r)}
         >
           {tr("Создать корректировку")}
         </Button>
       )}
-      {!req && (!missing || p.blocked) && (
+      {!req && !stuck && !cancelled && (!missing || p.blocked) && (
         <p className="muted">
           {tr(
             p.blocked
-              ? "Самоисключение запрещает корректировку."
+              ? "Счёт заблокирован. Корректировки недоступны."
               : "Суммы совпадают. Корректировка не требуется.",
           )}
         </p>
@@ -94,20 +114,15 @@ export default function RoundPanel({ round: r }: { round: Round }) {
         values={steps.map((x) => [x.label, x.time, x.amount, x.source])}
         amountColumn={2}
         heads={["Шаг", "Время", "Сумма", "Источник"]}
-        rows={steps.map((x) => [
-          x.label,
-          x.time ?? "Ожидание",
-          money(x.amount, p),
-          x.source,
-        ])}
+        rows={steps.map((x) => [x.label, x.time, money(x.amount, p), x.source])}
       />
-      <h3>{tr("Журнал колбэков")}</h3>
+      <h3>{tr("События ордера")}</h3>
       {r.callbacks.map((x) => (
         <Collapsible key={x.type}>
           <CollapsibleTrigger>
             <I.ChevronRight />
             <span>
-              {tr(x.type)} · {x.time} · HTTP{" "}
+              {tr(eventNames[x.type])} · {x.time} · HTTP{" "}
               <span className={x.http === "200" ? "good" : "danger"}>
                 {x.http}
               </span>{" "}
@@ -117,7 +132,14 @@ export default function RoundPanel({ round: r }: { round: Round }) {
           <CollapsibleContent>
             <pre>
               {JSON.stringify(
-                { type: x.type, round: r.id, amount: x.amount },
+                {
+                  type: x.type,
+                  order: r.id,
+                  symbol: r.symbol,
+                  quantity: r.quantity,
+                  price: r.price,
+                  amount: x.amount,
+                },
                 null,
                 2,
               )}

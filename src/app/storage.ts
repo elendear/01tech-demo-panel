@@ -12,8 +12,7 @@ export interface Snapshot {
   page: number;
   ticket: Ticket | null;
   role: number;
-  brand: string;
-  palette: Record<string, string>;
+  color: string;
   tab: number;
   filters: Record<string, string>;
   checked: number[];
@@ -36,7 +35,7 @@ export interface Snapshot {
   sort: Sort;
 }
 
-const prefix = "support-demo.v1.";
+const prefix = "invest-desk.v1.";
 export const snapshotKey = prefix + "desk";
 export function readPreference<T>(name: string, fallback: T): T {
   try {

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { useState } from "react";
-import { match, playerText } from "@/src/domain/search";
+import { match, clientText } from "@/src/domain/search";
 import { referenceText } from "@/src/shared/format";
 import { useDesk } from "@/src/app/useDeskModel";
 
@@ -12,7 +12,7 @@ export default function GlobalSearch() {
   const tr = useTranslate();
   const {
     dialogs: { popup, query, setQuery },
-    data: { tickets, people, rounds, db, visible },
+    data: { tickets, people, orders, db },
     navigation: { visit, push },
   } = useDesk();
   const [resultLimit, setResultLimit] = useState(6);
@@ -43,21 +43,19 @@ export default function GlobalSearch() {
             go: () => visit(t),
           })),
           ...people.map((p) => ({
-            title: playerText(p),
+            title: clientText(p),
             phone: p.phone,
-            go: () => push("Игрок", p),
+            go: () => push("Клиент", p),
           })),
-          ...rounds.map((r) => ({
-            title: r.id + " " + r.game,
+          ...orders.map((r) => ({
+            title: [r.id, r.symbol, r.exchange, tr(r.side)].join(" "),
             detail: r.p.name + " · " + r.time,
-            go: () => push("Раунд", r),
+            go: () => push("Ордер", r),
           })),
-          ...db.tx
-            .filter((x) => visible(x.p))
-            .map((x) => ({
-              title: x.id + " " + tr(x.type),
-              go: () => push("Транзакция", x),
-            })),
+          ...db.tx.map((x) => ({
+            title: x.id + " " + tr(x.type),
+            go: () => push("Транзакция", x),
+          })),
         ];
   const results = searchItems.filter((x) => match(x.title, query, x.phone));
   return (
@@ -82,7 +80,7 @@ export default function GlobalSearch() {
           }
         }}
         className="full"
-        placeholder={tr("ID, телефон, email или № тикета")}
+        placeholder={tr("ID, тикер, телефон, email или № тикета")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -91,7 +89,7 @@ export default function GlobalSearch() {
           ? `${tr("Показано")} ${resultLimit} ${tr("из")} ${results.length} · ${tr("Уточните запрос")}`
           : results.length
             ? tr("Найдено") + " " + results.length
-            : tr("Совпадений нет. Проверьте номер или выберите другой бренд.")}
+            : tr("Совпадений нет. Проверьте номер, имя или тикер.")}
       </p>
       {results.slice(0, resultLimit).map((x, index) => (
         <Button

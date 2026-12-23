@@ -1,4 +1,4 @@
-import { deliverReplies } from "@/src/features/tickets/playerReplies";
+import { deliverReplies } from "@/src/features/tickets/clientReplies";
 import { useEffect } from "react";
 import { date, Ticket, Data } from "@/src/domain/data";
 

@@ -1,48 +1,50 @@
-import { staff, date, money, Player, Request, Data } from "@/src/domain/data";
+import { staff, date, money, Client, Request, Data } from "@/src/domain/data";
 import { canApplyDirectly, approvalBlock } from "@/src/domain/permissions";
 
-export type Round = Data["rounds"][number];
+export type Order = Data["orders"][number];
 export const cents = (value: number) => Math.round(value * 100);
-export const difference = (r: Round) => (cents(r.win) - cents(r.paid)) / 100;
+export const difference = (r: Order) =>
+  (cents(r.expected) - cents(r.paid)) / 100;
 export function parseAmount(value: string | number) {
   const raw = String(value).trim();
   if (!/^(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,]\d{1,2})?$/.test(raw))
     return NaN;
   return Number(raw.replace(/\s/g, "").replace(",", "."));
 }
-export const amount = (r: Request) =>
-  r.type === "Фриспины" ? r.amount + " FS" : money(r.amount, r.t.p);
-export function existing(requests: Request[], rounds: Round[], id: string) {
+export const amount = (r: Request) => money(r.amount, r.t.p);
+export function existing(requests: Request[], orders: Order[], id: string) {
   if (!id) return;
-  const round = rounds.find((x) => x.id === id);
+  const order = orders.find((x) => x.id === id);
   return requests.find(
     (x) =>
-      x.rid === id &&
+      x.orderId === id &&
       (x.status === "Ожидает" ||
-        (round && !difference(round) && x.status !== "Отклонена")),
+        (order && !difference(order) && x.status !== "Отклонена")),
   );
 }
 export function operationError(
-  rounds: Round[],
+  orders: Order[],
   tr: (key: string) => string,
-  p: Player,
+  p: Client,
   type: string,
-  wallet: string,
   amount: number,
-  rid: string,
+  orderId: string,
 ) {
-  if (p.blocked) return "Самоисключение. Финансовые операции запрещены.";
-  const balance = wallet === "cash" ? p.cash : p.bonus;
+  if (p.blocked) return "Счёт заблокирован. Финансовые операции запрещены.";
+  const balance = p.cash;
   if (type === "Списание" && cents(balance) < cents(amount))
     return tr("Недостаточно средств. Доступно") + " " + money(balance, p) + ".";
-  if (!rid) return "";
-  const rd = rounds.find((x) => x.id === rid && x.p === p);
-  if (!rd || difference(rd) <= 0) return "Нет расхождения по раунду.";
-  if (wallet !== "cash" || type !== "Начисление")
-    return "Для выплаты по раунду выберите начисление на реальный кошелёк. Для другой операции уберите привязку к раунду.";
+  if (!orderId) return "";
+  const rd = orders.find((x) => x.id === orderId && x.p === p);
+  if (!rd || difference(rd) <= 0) return "Нет расхождения по ордеру.";
+  if (type !== "Начисление")
+    return "Для зачисления по сделке выберите «Начисление». Для списания уберите привязку к ордеру.";
   if (amount > difference(rd))
     return (
-      tr("Остаток к выплате по раунду —") + " " + money(difference(rd), p) + "."
+      tr("Осталось зачислить по ордеру —") +
+      " " +
+      money(difference(rd), p) +
+      "."
     );
   return "";
 }
@@ -52,38 +54,27 @@ export function applyOperation(
   r: Request,
 ) {
   const p = r.t.p;
-  const error = operationError(
-    db.rounds,
-    tr,
-    p,
-    r.type,
-    r.wallet,
-    r.amount,
-    r.rid,
-  );
+  const error = operationError(db.orders, tr, p, r.type, r.amount, r.orderId);
   if (error) return error;
   r.appliedAt = date();
-  if (r.type !== "Фриспины") {
-    const key = r.wallet === "cash" ? "cash" : "bonus",
-      sum = r.type === "Списание" ? -r.amount : r.amount;
-    p[key] = (cents(p[key]) + cents(sum)) / 100;
-    db.tx.unshift({
-      p,
-      id: "TX-" + (95000 + db.tx.length),
-      sum,
-      type: r.type,
-      time: r.appliedAt,
-      method: key === "cash" ? "Реальный" : "Бонусный",
-      status: "Выполнена",
-    });
-    const rd = db.rounds.find((x) => x.id === r.rid);
-    if (rd && key === "cash") {
-      rd.paid = (cents(rd.paid) + cents(sum)) / 100;
-      if (!difference(rd)) {
-        rd.anomaly = "";
-        rd.status = "Завершён";
-      } else rd.anomaly = "Частичная выплата";
-    }
+  const sum = r.type === "Списание" ? -r.amount : r.amount;
+  p.cash = (cents(p.cash) + cents(sum)) / 100;
+  db.tx.unshift({
+    p,
+    id: "TX-" + (95000 + db.tx.length),
+    sum,
+    type: r.type,
+    orderId: r.orderId,
+    time: r.appliedAt,
+    method: "Брокерский счёт",
+    status: "Выполнена",
+  });
+  const rd = db.orders.find((x) => x.id === r.orderId);
+  if (rd) {
+    rd.paid = (cents(rd.paid) + cents(sum)) / 100;
+    if (!difference(rd)) {
+      rd.anomaly = "";
+    } else rd.anomaly = "Частичное зачисление";
   }
 }
 
@@ -111,21 +102,20 @@ export function reviewRequest(
 export function submitOperation(
   db: Data,
   role: number,
-  p: Player,
+  p: Client,
   request: Request,
   tr: (key: string) => string,
 ) {
-  if (request.t?.p !== p) return "Выберите тикет игрока";
-  if (existing(db.requests, db.rounds, request.rid))
-    return "Корректировка по раунду уже существует";
+  if (request.t?.p !== p) return "Выберите тикет клиента";
+  if (existing(db.requests, db.orders, request.orderId))
+    return "Корректировка по ордеру уже существует";
   const error = operationError(
-    db.rounds,
+    db.orders,
     tr,
     p,
     request.type,
-    request.wallet,
     request.amount,
-    request.rid,
+    request.orderId,
   );
   if (error) return error;
   if (canApplyDirectly(role, request.amount)) {

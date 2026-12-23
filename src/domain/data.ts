@@ -1,32 +1,26 @@
+import { compare } from "@/src/shared/sort";
 export const roles = ["Саппорт L1", "Саппорт L2", "Тимлид", "Head of Support"],
   staff = ["Анна Лис", "Игорь Петров", "Мария Ковач", "Дмитрий Орлов"],
-  brands = ["NordBet", "LuckyFjord"],
-  statuses = ["Новый", "В работе", "Ждёт игрока", "Эскалация", "Решён"],
+  plans = ["Basic", "Plus", "Pro"],
+  statuses = ["Новый", "В работе", "Ждёт клиента", "Эскалация", "Решён"],
   cats = [
-    "Депозит",
+    "Пополнение",
     "Вывод",
-    "Раунд или ставка",
-    "Бонус",
+    "Торговля",
+    "Комиссии",
     "KYC",
     "Аккаунт",
-    "Ответственная игра",
+    "Ограничения",
+    "Дивиденды",
   ],
   priorities = ["Высокий", "Средний", "Низкий"],
-  providers = ["NovaPlay", "ReelForge", "AuroraLive"],
-  games = [
-    "Polar Rush",
-    "Ember Vale",
-    "Neon Crest",
-    "Silver Peak",
-    "Frost Circuit",
-    "Solar Drift",
-    "Hidden Tides",
-  ];
+  exchanges = ["Xetra", "Paris", "Amsterdam"],
+  symbols = ["SAP", "AIR", "ASML", "SIE", "MC", "ADYEN", "EUNL"];
 const decimal = new Intl.NumberFormat("ru-RU", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-export const money = (n: number, p: Player) =>
+export const money = (n: number, p: Client) =>
   p.unit + "\u00a0" + decimal.format(n);
 type Message = {
   who: string;
@@ -47,7 +41,7 @@ export const formatDate = (timestamp: number) =>
     })
     .replace(",", "");
 export function seed() {
-  const players = [
+  const clients = [
     "Marta Kowalska",
     "Erik Lindqvist",
     "Tomás Rivera",
@@ -72,7 +66,7 @@ export function seed() {
     name,
     i,
     id:
-      "P-" +
+      "C-" +
       [
         100482, 100731, 100296, 100915, 100158, 100612, 100385, 100742, 100324,
         100822, 101001, 101002, 101003, 101004, 101005, 101006, 101007, 101008,
@@ -100,66 +94,44 @@ export function seed() {
       "Германия",
       "Нидерланды",
     ][i],
-    brand: brands[i % 2],
-    vip: [
-      "Gold",
-      "",
-      "Platinum",
-      "",
-      "",
-      "Silver",
-      "",
-      "Gold",
-      "",
-      "",
-      "Silver",
-      "",
-      "Gold",
-      "",
-      "",
-      "Platinum",
-      "",
-      "Silver",
-      "",
-      "",
-    ][i],
-    kyc: i === 3 ? "На проверке" : "Пройден",
+    account: "A-" + (70400 + i),
+    plan: plans[i % plans.length],
+    kyc: i === 1 || i === 3 ? "На проверке" : "Пройден",
     blocked: i === 1,
     email: name.toLowerCase().replace(" ", ".") + "@example.com",
     phone: "+4670000" + (3030 + i),
     cash: i ? 125 * i + 19 : 342.1,
-    bonus: 50,
-    unit: i === 1 ? "SEK" : "€",
+    unit: "€",
     notes: [
       {
         pinned: true,
         text:
           [
             "Предпочитает общение по почте.",
-            "Самоисключение до 30.06.2027",
-            "Проверять условия VIP-акций",
+            "Запрошено подтверждение источника средств",
+            "Комиссия за обслуживание по тарифу Pro — €150",
           ][i] || "Язык общения — английский.",
       },
     ],
   }));
   const tickets = [
-    "Не пришёл выигрыш",
+    "Нет денег от продажи SAP",
     "Задержка вывода средств",
     "Блокировка аккаунта",
-    "Не зачислен депозит",
-    "Запрос на VIP-бонус",
+    "Не зачислено пополнение",
+    "Возврат комиссии за обслуживание",
     "Проверка документов",
-    "Бонус не начислен",
-    "Зависла ставка",
+    "Не пришли дивиденды",
+    "Ордер не исполняется",
     "Смена номера телефона",
-    "Лимит на депозит",
+    "Лимит пополнения",
     "Двойное списание",
     "Не приходит код входа",
-    "История выплат",
-    "Условия акции",
+    "История выводов",
+    "Комиссия по тарифу",
     "Подтверждение адреса",
   ].map((title, i) => {
-    const p = players[[0, 3, 1, 5, 2, 7, 4, 6, 8, 9, 0, 2, 3, 4, 1][i]];
+    const p = clients[[0, 3, 1, 5, 2, 7, 4, 6, 8, 9, 0, 2, 3, 4, 1][i]];
     const priority =
       priorities[[0, 0, 0, 1, 1, 1, 2, 0, 1, 2, 1, 2, 2, 1, 2][i]];
     return {
@@ -168,7 +140,7 @@ export function seed() {
       p,
       s: [1, 3, 0, 0, 1, 2, 0, 3, 1, 0, 2, 1, 4, 4, 4][i],
       a: [1, 0, -1, -1, 1, 2, -1, 1, 0, -1, 2, 1, 0, 1, 0][i],
-      cat: cats[[2, 1, 6, 0, 3, 4, 3, 2, 5, 6, 0, 5, 1, 3, 4][i]],
+      cat: cats[[2, 1, 6, 0, 3, 4, 7, 2, 5, 6, 3, 5, 1, 3, 4][i]],
       priority,
       slaDuration:
         priority === "Высокий" ? 3600 : priority === "Средний" ? 7200 : 14400,
@@ -193,99 +165,114 @@ export function seed() {
           time: date(25 + i * 5),
           text:
             [
-              "Здравствуйте! В Polar Rush выиграла 640 €, но на баланс деньги так и не поступили. Можете проверить?",
+              "Здравствуйте! Продала 4 акции SAP по €160. Ордер исполнен, но €640 на счёт не поступили. Можете проверить?",
               "Вывод уже второй день в обработке. Когда придут деньги?",
-              "Можно ли снять самоисключение и вернуть доступ к аккаунту?",
-              "Оплатил картой, а баланс не изменился.",
-              "Можно получить дополнительный бонус за активность?",
+              "Какие документы нужны, чтобы снять блокировку со счёта?",
+              "Пополнила брокерский счёт с карты, но баланс не изменился.",
+              "Списали €150 за обслуживание. Можно вернуть комиссию?",
             ][i] ||
             "Здравствуйте! Помогите, пожалуйста, с вопросом «" + title + "».",
-          kind: "player",
+          kind: "client",
         },
       ] as Message[],
     };
   });
-  const rounds = players.flatMap((p) =>
+  const orders = clients.flatMap((p) =>
     Array.from({ length: 9 }, (_, j) => {
-      const n = p.i * 9 + j,
-        anomaly =
-          n === 0
-            ? "Нет выплаты"
-            : n === 54
-              ? "Раунд завис"
-              : n === 36
-                ? "Дубль колбэка"
-                : n === 18
-                  ? "Rollback без компенсации"
-                  : "",
-        win = n === 0 ? 640 : n === 18 ? 25 : (j % 3) * 12;
+      const n = p.i * 9 + j;
+      const index = n % symbols.length;
+      const symbol = symbols[index];
+      const exchange = exchanges[index % exchanges.length];
       const time = date(32 + j * 499);
-      const bet = n === 18 ? 25 : 10 + j;
-      const paid = anomaly ? 0 : win;
+      const side = j % 2 ? "Покупка" : "Продажа";
+      const quantity = j + 4;
+      const price = [160, 142, 612, 180, 548, 1240, 98][index] + j;
+      const gross = quantity * price;
       const waiting = n === 54 || j === 1;
-      const callbacks = (
-        waiting ? ["bet"] : ["bet", n === 18 ? "rollback" : "win"]
-      ).map((type, index) => {
-        const timeout = index === 1 && win !== paid;
+      const cancelled = j === 7;
+      const status = cancelled ? "Отменён" : waiting ? "Открыт" : "Исполнен";
+      const expected =
+        waiting || cancelled ? 0 : side === "Продажа" ? gross : -gross;
+      const paid = n === 0 ? 0 : expected;
+      const anomaly =
+        n === 0 ? "Нет зачисления" : n === 54 ? "Нет ответа биржи" : "";
+      const events = waiting
+        ? ["submitted"]
+        : cancelled
+          ? ["submitted", "cancelled"]
+          : ["submitted", "filled", "settlement"];
+      const callbacks = events.map((type) => {
+        const timeout = type === "settlement" && expected !== paid;
         return {
           type,
           time,
-          amount: index ? win : bet,
+          amount: type === "submitted" ? gross : expected,
           http: timeout ? "504 Timeout" : "200",
-          retries: timeout ? 3 : n === 36 && index === 1 ? 1 : 0,
+          retries: timeout ? 3 : 0,
         };
       });
       return {
         p,
-        id: "R-" + (884261 - n),
-        game: games[n % 7],
-        provider: providers[n % 3],
+        id: "O-" + (884261 - n),
+        symbol,
+        exchange,
         time,
         callbacks,
         initialPaid: paid,
         j,
         anomaly,
-        win,
+        expected,
         paid,
-        bet,
-        status:
-          n === 18
-            ? "Отменён"
-            : n === 54 || !n
-              ? "Не закрыт"
-              : j === 1
-                ? "В процессе"
-                : "Завершён",
+        side,
+        quantity,
+        price,
+        gross,
+        status,
       };
     }),
   );
-  const tx = players.flatMap((p) =>
-    ["Ставка", "Депозит", "Вывод", "Выигрыш", "Ставка"].map((type, j) => ({
-      p,
-      type,
-      id: "TX-" + (93824 - p.i * 5 - j),
-      sum: [-10, 250, -120, 48, -12][j],
-      time: date(33 + j * 380),
-      status: p.i === 3 && j === 2 ? "В обработке" : "Выполнена",
-      method: j === 1 || j === 2 ? "Visa •• 4231" : "Кошелёк",
-    })),
+  const tx = clients.flatMap((p) =>
+    ["Комиссия", "Пополнение", "Вывод", "Дивиденды", "Комиссия"].map(
+      (type, j) => ({
+        p,
+        type,
+        orderId: "",
+        id: "TX-" + (93824 - p.i * 5 - j),
+        sum: [p.i === 2 ? -150 : -10, 250, -120, 48, -12][j],
+        time: date(33 + j * 380),
+        status: p.i === 3 && j === 2 ? "В обработке" : "Выполнена",
+        method: j === 1 || j === 2 ? "Visa •• 4231" : "Брокерский счёт",
+      }),
+    ),
   );
+  for (const [i, order] of orders.entries()) {
+    if (!order.initialPaid) continue;
+    tx.push({
+      p: order.p,
+      type: order.side,
+      orderId: order.id,
+      id: "TX-" + (92000 - i),
+      sum: order.initialPaid,
+      time: order.time,
+      status: "Выполнена",
+      method: order.exchange,
+    });
+  }
+  tx.sort((a, b) => compare(a.time, b.time, -1));
   const requests = [4, 3].map((k, i) => ({
     id: 301 - i,
     t: tickets[k],
     amount: i ? 1250 : 150,
     owner: i ? 0 : 1,
-    type: i ? "Начисление" : "Бонусные деньги",
-    wallet: i ? "cash" : "bonus",
+    type: "Начисление",
     reason: i
-      ? "Ошибка депозита · Платёж подтверждён банком, деньги не поступили"
-      : "Лояльность · Поощрение за активность в декабре",
-    rid: "",
+      ? "Ошибка пополнения · Платёж подтверждён банком, деньги не поступили"
+      : "Возврат комиссии · Клиент оспаривает комиссию за обслуживание счёта",
+    orderId: "",
     time: date(15 + i),
     status: "Ожидает",
     appliedAt: "",
     decision: "",
-    terms: i ? "" : "x10 · 7 дней",
     unread: false,
   }));
   const audit = tickets
@@ -298,9 +285,9 @@ export function seed() {
       detail: statuses[t.s],
       operation: null as (typeof requests)[number] | null,
     }));
-  return { players, tickets, rounds, tx, requests, audit };
+  return { clients, tickets, orders, tx, requests, audit };
 }
 export type Data = ReturnType<typeof seed>;
 export type Ticket = Data["tickets"][number];
-export type Player = Ticket["p"];
+export type Client = Ticket["p"];
 export type Request = Data["requests"][number];

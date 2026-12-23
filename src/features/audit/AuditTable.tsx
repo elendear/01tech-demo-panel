@@ -31,8 +31,8 @@ export default function AuditTable() {
       amountColumn={showAmount ? 6 : -1}
       widths={
         showAmount
-          ? [10, 12, 13, 16, 8, 19, 12, 10]
-          : [10, 12, 13, 16, 8, 31, 10]
+          ? [10, 12, 12, 14, 8, 19, 11, 14]
+          : [10, 12, 12, 14, 8, 30, 14]
       }
       heads={[
         "Время",
@@ -42,7 +42,7 @@ export default function AuditTable() {
         "Объект",
         "Детали",
         ...(showAmount ? ["Сумма"] : []),
-        "Бренд",
+        "Клиент",
       ]}
       values={list.map((l) => [
         l.time,
@@ -52,7 +52,7 @@ export default function AuditTable() {
         l.t.id,
         l.detail,
         ...(showAmount ? [l.operation?.amount ?? null] : []),
-        l.t.p.brand,
+        l.t.p.name,
       ])}
       rows={list.map((l) => [
         l.time,
@@ -62,7 +62,7 @@ export default function AuditTable() {
         "#" + l.t.id,
         <div className="detail">{referenceText(tr(l.detail))}</div>,
         ...(showAmount ? [l.operation ? amount(l.operation) : "—"] : []),
-        l.t.p.brand,
+        l.t.p.name,
       ])}
       open={(i) => openAudit(list[i])}
     />

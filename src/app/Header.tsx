@@ -3,10 +3,10 @@ import { useTranslate, LanguageSwitch } from "@/src/shared/language";
 import { resetDemo } from "@/src/app/storage";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { Select, ActionMenu } from "@/components/ui/dropdown";
+import { ActionMenu } from "@/components/ui/dropdown";
 import { Kbd } from "@/components/ui/kbd";
 import { Separator } from "@/components/ui/separator";
-import { staff, roles, brands } from "@/src/domain/data";
+import { staff, roles } from "@/src/domain/data";
 import { ThemeButton } from "@/src/shared/motion";
 import { useDesk } from "@/src/app/useDeskModel";
 import { canManageTeam } from "@/src/domain/permissions";
@@ -23,7 +23,7 @@ export default function Header({
   const tr = useTranslate();
   const {
     display: { storageFailed, showTools, setTools },
-    session: { role, setRole, brand, switchBrand, palette, setPalette, color },
+    session: { role, setRole, color, setColor },
     navigation: { lookup, page, home },
     inbox: { notificationCount, seen, setSeen },
     dialogs: { setPopup, ask },
@@ -41,13 +41,6 @@ export default function Header({
         </div>
       )}
       <header className="row">
-        <I.Layers />
-        <Select
-          label="Все бренды"
-          value={brand}
-          options={brands}
-          on={switchBrand}
-        />
         <Button
           variant="outline"
           className="global"
@@ -153,7 +146,7 @@ export default function Header({
                     ],
                   )}
                   style={{ background: x, color: "black" }}
-                  onClick={() => setPalette({ ...palette, [brand]: x })}
+                  onClick={() => setColor(x)}
                 >
                   {color === x && <I.Check />}
                 </Button>

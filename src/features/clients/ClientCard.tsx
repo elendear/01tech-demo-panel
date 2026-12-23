@@ -1,36 +1,37 @@
+import { Positions } from "./Portfolios";
 import * as I from "lucide-react";
 import { useTranslate } from "@/src/shared/language";
 import { Tabs } from "@base-ui/react/tabs";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/dropdown";
-import { staff, statuses, money, Player } from "@/src/domain/data";
+import { staff, statuses, money, Client } from "@/src/domain/data";
 import { amount } from "@/src/domain/finance";
 import { Table } from "@/src/shared/Table";
 import { referenceText, Tag } from "@/src/shared/format";
 import { sections } from "@/src/app/navigation";
-import { PlayerSummary } from "@/src/features/players/PlayerSummary";
+import { ClientSummary } from "@/src/features/clients/ClientSummary";
 import { useDesk } from "@/src/app/useDeskModel";
 
-const playerTabs = [
+const clientTabs = [
   "Обзор",
-  "Кошелёк",
-  "Раунды",
-  "Бонусы",
+  "Счёт",
+  "Ордера",
+  "Позиции",
   "Лимиты",
   "Тикеты",
   "Заметки",
   "Аудит",
 ];
-export default function PlayerCard({
-  player: p,
+export default function ClientCard({
+  client: p,
   tab: n,
 }: {
-  player: Player;
+  client: Client;
   tab: number;
 }) {
   const tr = useTranslate();
   const {
-    data: { db, rounds, tickets, requests, logs },
+    data: { db, orders, tickets, logs },
     profile: { period, status, setPeriod, setStatus },
     navigation: { setStack, stack, openAudit, visit, push },
     actions: { run },
@@ -39,15 +40,14 @@ export default function PlayerCard({
     data: any[] = [
       [],
       db.tx.filter((x) => x.p === p),
-      rounds.filter((x) => x.p === p),
-      requests.filter((x) => x.t.p === p && x.wallet === "bonus"),
+      orders.filter((x) => x.p === p),
+      [],
       [],
       ts,
       [],
       logs.filter((x) => x.t.p === p),
     ][n];
-  const showAmount =
-    n === 1 || n === 3 || (n === 7 && data.some((x) => x.operation));
+  const showAmount = n === 1 || (n === 7 && data.some((x) => x.operation));
   const get = (x) => (n === 5 ? statuses[x.s] : x.status || x.action);
   const list = data.filter((x) => {
     const [d, m, y, h, min] = (x.time || x.updated).split(/[. :]/).map(Number);
@@ -70,11 +70,11 @@ export default function PlayerCard({
       }}
     >
       <Tabs.List
-        className="player-tabs"
-        aria-label={tr("Разделы карточки игрока")}
+        className="client-tabs"
+        aria-label={tr("Разделы карточки клиента")}
         activateOnFocus
       >
-        {playerTabs.map((label, i) => (
+        {clientTabs.map((label, i) => (
           <Tabs.Tab
             className="flat"
             key={label}
@@ -88,22 +88,24 @@ export default function PlayerCard({
       <Tabs.Panel key={n} value={n}>
         {!n ? (
           <>
-            {<PlayerSummary player={p} />}
+            {<ClientSummary client={p} />}
             <p>
               {p.email} · {p.phone}
             </p>
           </>
+        ) : n === 3 ? (
+          <Positions client={p} />
         ) : n === 4 ? (
           <p className={p.blocked ? "alert" : ""}>
             {tr(
               p.blocked
-                ? "Самоисключение до 30.06.2027 · Аккаунт заблокирован"
-                : "Блокировок нет · Лимит депозита € 2 000 / месяц",
+                ? "Операции приостановлены до проверки документов"
+                : "Блокировок нет · Лимит пополнения € 2 000 / месяц",
             )}
           </p>
         ) : n === 6 ? (
           p.notes.map((x, i) => (
-            <div key={i} className="note msg player-note">
+            <div key={i} className="note msg client-note">
               <span>{referenceText(tr(x.text))}</span>
               <Button
                 variant="ghost"
@@ -161,16 +163,10 @@ export default function PlayerCard({
                   : n === 5
                     ? x.title
                     : n === 2
-                      ? x.game
+                      ? x.symbol
                       : x.type,
                 ...(showAmount
-                  ? [
-                      n === 1
-                        ? x.sum
-                        : n === 3
-                          ? x.amount
-                          : (x.operation?.amount ?? null),
-                    ]
+                  ? [n === 1 ? x.sum : (x.operation?.amount ?? null)]
                   : []),
                 get(x),
               ])}
@@ -183,20 +179,22 @@ export default function PlayerCard({
                     : n === 5
                       ? tr(x.title)
                       : n === 2
-                        ? x.game + " " + tr(x.anomaly)
-                        : n === 1
-                          ? tr(x.type)
-                          : tr(x.type) + " " + tr(x.terms)}
+                        ? x.symbol +
+                          " · " +
+                          tr(x.side) +
+                          " × " +
+                          x.quantity +
+                          " " +
+                          tr(x.anomaly)
+                        : tr(x.type) + (x.orderId ? " · " + x.orderId : "")}
                 </div>,
                 ...(showAmount
                   ? [
                       n === 1
                         ? money(x.sum, p)
-                        : n === 3
-                          ? amount(x)
-                          : x.operation
-                            ? amount(x.operation)
-                            : "—",
+                        : x.operation
+                          ? amount(x.operation)
+                          : "—",
                     ]
                   : []),
                 n === 7 ? get(x) : <Tag value={get(x)} />,
@@ -206,10 +204,7 @@ export default function PlayerCard({
                   ? openAudit(list[i])
                   : n === 5
                     ? visit(list[i])
-                    : push(
-                        n === 1 ? "Транзакция" : n === 2 ? "Раунд" : "Заявка",
-                        list[i],
-                      )
+                    : push(n === 1 ? "Транзакция" : "Ордер", list[i])
               }
             />
           </>

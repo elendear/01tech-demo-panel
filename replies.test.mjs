@@ -16,7 +16,7 @@ try {
   p.on("pageerror", (e) => errors.push(e.message));
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   const draft = p.locator("article textarea");
-  const incoming = p.locator(".feed .player");
+  const incoming = p.locator(".feed .client");
   const typing = p.locator(".feed .typing");
   const template = (index, label = "Шаблоны") =>
     choose(p.locator(`[aria-label="${label}"]`), index);
@@ -28,11 +28,8 @@ try {
   await typing.waitFor();
   await p.reload();
   await incoming.nth(1).waitFor();
-  assert.match(
-    await incoming.nth(1).innerText(),
-    /Polar Rush.*640,00.*R-884261/s,
-  );
-  await incoming.nth(1).getByRole("button", { name: "R-884261" }).click();
+  assert.match(await incoming.nth(1).innerText(), /SAP.*640,00.*O-884261/s);
+  await incoming.nth(1).getByRole("button", { name: "O-884261" }).click();
   await p.locator("dialog").first().waitFor();
   await p.keyboard.press("Escape");
   await click("Внутренняя заметка");
@@ -40,7 +37,7 @@ try {
   await click("Сохранить");
   await p.locator(".feed .note").waitFor();
   assert.equal(await typing.count(), 0);
-  await click("Ответ игроку");
+  await click("Ответ клиенту");
   await draft.fill("Проверяю.");
   await draft.press("Enter");
   await p.locator(".feed .reply").nth(1).waitFor();
@@ -62,11 +59,11 @@ try {
   await incoming.nth(5).waitFor();
   assert.equal(await incoming.count(), 6);
   assert.equal(await p.locator(".shift strong").last().innerText(), "6");
-  assert.match(await incoming.nth(5).innerText(), /Which requirement/);
+  assert.match(await incoming.nth(5).innerText(), /trade report/);
   await p.locator(".language-switch").click();
   assert.match(
     (await incoming.allInnerTexts()).join(" "),
-    /подожду здесь.*баланс прежний.*на почту.*какое именно условие/s,
+    /подожду здесь.*баланс прежний.*на почту.*отчёт по сделкам/s,
   );
   const bell = p.locator('header button[aria-label^="Уведомления"]');
   const badge = p.locator("header .notice-count");
@@ -128,7 +125,7 @@ try {
   assert.equal(await badge.count(), 0);
   console.log("Unread replies, alerts, inbox, roles and read state OK");
   assert.deepEqual(errors, []);
-  console.log("Player replies, links, reload, notes, shift count and RU/EN OK");
+  console.log("Client replies, links, reload, notes, shift count and RU/EN OK");
 } finally {
   await browser.close();
   server.httpServer.close();

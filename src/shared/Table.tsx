@@ -22,12 +22,13 @@ export function Table({
   controlled = undefined as Sort | undefined,
   onSort = undefined as ((s: Sort) => void) | undefined,
   heads,
-  amountColumn = -1,
+  amountColumn = -1 as number | number[],
   rows,
   open = null as null | ((i: number) => void),
   cursor = -1,
 }) {
   const tr = useTranslate();
+  const numeric = Array.isArray(amountColumn) ? amountColumn : [amountColumn];
   const sortKey =
     "sort." + heads.filter((x: unknown) => typeof x === "string").join("|");
   const [local, updateLocal] = useState<Sort>(() =>
@@ -64,7 +65,7 @@ export function Table({
               <TableHead
                 key={i}
                 scope="col"
-                className={i === amountColumn ? "numeric" : undefined}
+                className={numeric.includes(i) ? "numeric" : undefined}
                 aria-sort={
                   column === i
                     ? direction === 1
@@ -131,7 +132,7 @@ export function Table({
                   <TableCell
                     key={j}
                     className={
-                      j === amountColumn
+                      numeric.includes(j)
                         ? "numeric"
                         : typeof v === "number"
                           ? "identifier"

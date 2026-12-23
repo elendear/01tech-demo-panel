@@ -7,13 +7,13 @@ import { staff, roles, Request } from "@/src/domain/data";
 import { approvalBlock, approvalStatus } from "@/src/domain/permissions";
 import { amount, operationError, reviewRequest } from "@/src/domain/finance";
 import { Tag } from "@/src/shared/format";
-import { Reconciliation } from "@/src/features/rounds/Reconciliation";
+import { Reconciliation } from "@/src/features/orders/Reconciliation";
 import { useDesk } from "@/src/app/useDeskModel";
 
 export default function RequestPanel({ request: r }: { request: Request }) {
   const tr = useTranslate();
   const {
-    data: { rounds, db },
+    data: { orders, db },
     session: { role },
     dialogs: { ask },
     actions: { run },
@@ -21,10 +21,10 @@ export default function RequestPanel({ request: r }: { request: Request }) {
     activity: { record, checkTask },
     navigation: { setStack, visit, push },
   } = useDesk();
-  const rd = rounds.find((x) => x.id === r.rid),
+  const rd = orders.find((x) => x.id === r.orderId),
     why = approvalBlock(role, r);
   const approvalError =
-    why || operationError(rounds, tr, r.t.p, r.type, r.wallet, r.amount, r.rid);
+    why || operationError(orders, tr, r.t.p, r.type, r.amount, r.orderId);
   const decide = (yes: boolean) =>
     ask({
       positive: yes,
@@ -63,17 +63,15 @@ export default function RequestPanel({ request: r }: { request: Request }) {
       </h2>
       <Tag value={approvalStatus(role, r)} />
       <p>
-        {r.t.p.name} · {r.t.p.brand} · {r.time}
+        {r.t.p.name} · {r.t.p.id} · {r.time}
       </p>
       <p>
-        {tr(r.wallet === "cash" ? "Реальный" : "Бонусный")} {tr("кошелёк")}
+        {tr("Брокерский счёт")} · {r.t.p.account}
       </p>
       <p>
         {tr(staff[r.owner])} · {tr(roles[r.owner])}
       </p>
-      <p>
-        {tr(r.reason)} {tr(r.terms)}
-      </p>
+      <p>{tr(r.reason)}</p>
       <Button variant="link" className="link" onClick={() => visit(r.t)}>
         <span>
           {tr("Тикет")} <span className="identifier">#{r.t.id}</span> ·{" "}
@@ -84,12 +82,12 @@ export default function RequestPanel({ request: r }: { request: Request }) {
         <>
           <Button
             variant="link"
-            className="link round-ref"
-            onClick={() => push("Раунд", rd)}
+            className="link order-ref"
+            onClick={() => push("Ордер", rd)}
           >
             <span className="identifier">{rd.id}</span>
           </Button>
-          {<Reconciliation round={rd} />}
+          {<Reconciliation order={rd} />}
         </>
       )}
       {r.status === "Ожидает" ? (

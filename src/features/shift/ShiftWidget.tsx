@@ -51,7 +51,7 @@ export function ShiftWidget() {
         <strong>{resolved}</strong>
       </div>
       <div>
-        {tr("Ответов игрокам")}
+        {tr("Ответов клиентам")}
         <strong>{replies}</strong>
       </div>
     </section>

@@ -1,5 +1,6 @@
 """Build the two-page participant handout from the in-app tasks (ReportLab 4)."""
 import json
+import os
 import re
 from pathlib import Path
 
@@ -10,13 +11,13 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "output/pdf/support-tasks.pdf"
-URL = "https://01tech-demo.vercel.app/"
+OUT = ROOT / "output/pdf/invest-desk-tasks.pdf"
+URL = os.environ.get("DEMO_URL", "http://127.0.0.1:5190/")
 W, H = A4
 M = 40
 R = W - M
 INK, BODY, MUTED = "#181B22", "#303844", "#505B6A"
-ORANGE, LINE = "#B84000", "#DDE1E6"
+ACCENT, LINE = "#305D95", "#DDE1E6"
 
 
 def tasks():
@@ -43,7 +44,7 @@ def make_pdf():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     c = Canvas(str(OUT), pagesize=A4, lang="ru-RU", invariant=True)
     c.setTitle("Панель поддержки | Семь заданий для тестирования")
-    c.setAuthor("NordBet Group")
+    c.setAuthor("Invest Support")
     c.setSubject("Вход в демо, смена ролей, задания и обратная связь")
 
     def text(x, y, value, size=11, font="Body", color=INK, right=False):
@@ -69,28 +70,28 @@ def make_pdf():
     def page(number, section):
         c.bookmarkPage(str(number))
         c.addOutlineEntry(section, str(number))
-        c.setFillColor("#FF681C")
+        c.setFillColor("#64A6FF")
         for i in range(4):
             c.rect(M + i % 2 * 10, H - 47 + i // 2 * 10, 8, 8, stroke=0, fill=1)
         text(68, 43, "ПАНЕЛЬ ПОДДЕРЖКИ", 10, "Bold")
         text(R, 43, section, 10.5, "Body", MUTED, True)
         rule(782)
-        text(M, 804, "01tech-demo.vercel.app", 10, "Bold", ORANGE)
+        text(M, 804, "Открыть Invest Support", 10, "Bold", ACCENT)
         c.linkURL(URL, (M, H - 810, M + 122, H - 790))
         text(R, 804, f"{number} / 2", 10, "Bold", MUTED, True)
 
     page(1, "Инструкция")
     text(M, 100, "Смена в службе поддержки", 27, "Bold")
     paragraph(M, 133,
-              "Привет! Помоги мне проверить, удобно ли работать в панели. Все игроки и операции "
-              "вымышлены. На шаблонные сообщения игроки могут ответить, даже если ты уже "
+              "Привет! Помоги мне проверить, удобно ли работать в панели. Все клиенты и операции "
+              "вымышлены. На шаблонные сообщения клиенты могут ответить, даже если ты уже "
               "перешёл в другой тикет.", R - M, 12, 17)
     c.setFillColor("#F2F4F7")
     c.roundRect(M, H - 257, R - M, 66, 9, stroke=0, fill=1)
     for x, label, value in [(56, "Логин", "igor@example.com"), (222, "Пароль", "Demo-4821")]:
         text(x, 216, label, 10, "Body", MUTED)
         text(x, 236, value, 12, "Bold")
-    c.setFillColor(ORANGE)
+    c.setFillColor(ACCENT)
     c.roundRect(R - 161, H - 242, 145, 36, 6, stroke=0, fill=1)
     c.setFillColor("#FFFFFF")
     c.setFont("Bold", 11.5)
@@ -111,7 +112,7 @@ def make_pdf():
     ]
     for i, (title, body) in enumerate(steps):
         y = 337 + 78 * i
-        text(M, y, f"0{i+1}", 12, "Bold", ORANGE)
+        text(M, y, f"0{i+1}", 12, "Bold", ACCENT)
         text(71, y, title, 12.5, "Bold")
         paragraph(71, y + 20, body, R - 71, 11.5, 16)
     rule(566)
@@ -135,7 +136,7 @@ def make_pdf():
     for i, (title, role, body) in enumerate(items):
         y = 192 + i * 89
         rule(y - 24)
-        text(M, y, f"{i+1:02}", 12.5, "Bold", ORANGE)
+        text(M, y, f"{i+1:02}", 12.5, "Bold", ACCENT)
         text(71, y, title, 13, "Bold")
         text(R, y, role, 10.5, "Bold", MUTED, True)
         if 71 + pdfmetrics.stringWidth(title, "Bold", 13) + 12 > R - pdfmetrics.stringWidth(role, "Bold", 10.5):

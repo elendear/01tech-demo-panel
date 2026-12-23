@@ -3,7 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { staff, statuses, priorities } from "@/src/domain/data";
 import { Table } from "@/src/shared/Table";
 import { Tag } from "@/src/shared/format";
-import { PlayerIdentity } from "@/src/features/players/PlayerIdentity";
+import { ClientIdentity } from "@/src/features/clients/ClientIdentity";
 import { SlaTimer } from "@/src/features/tickets/SlaTimer";
 import { useDesk } from "@/src/app/useDeskModel";
 
@@ -28,7 +28,7 @@ export default function TicketTable() {
   return (
     <Table
       cursor={cursor}
-      widths={[3.5, 6, 14, 11.5, 8, 11, 9, 10, 10, 8, 9]}
+      widths={[3.5, 6, 15, 11.5, 8, 9, 9, 11, 10, 8, 9]}
       controlled={sort}
       onSort={(next) => {
         setSort(next);
@@ -49,8 +49,8 @@ export default function TicketTable() {
         />,
         "Номер",
         "Тема",
-        "Игрок",
-        "Бренд",
+        "Клиент",
+        "Счёт",
         "Категория",
         "Приоритет",
         "Статус",
@@ -82,8 +82,8 @@ export default function TicketTable() {
         <b className={t.unreadReplies?.[role] ? "unread-title" : undefined}>
           {tr(t.title)}
         </b>,
-        <PlayerIdentity player={t.p} />,
-        t.p.brand,
+        <ClientIdentity client={t.p} />,
+        t.p.account,
         t.cat,
         <span className={"priority p" + priorities.indexOf(t.priority)}>
           <i />

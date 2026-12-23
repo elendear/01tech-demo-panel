@@ -1,8 +1,6 @@
-# NordBet · Панель поддержки
+# Invest Support · Поддержка инвестиционной платформы
 
-В интерактивном прототипе можно принять обращение игрока, проверить выплату, передать решение тимлиду и восстановить историю операции в аудите.
-
-**[Открыть демо](https://01tech-demo.vercel.app/)** · [Скачать задания в PDF](output/pdf/support-tasks.pdf) · [Прочитать кейс о выплате €640](docs/case-study.md)
+Прототип рабочего места брокерской поддержки. В одной очереди собраны обращения клиентов по торговым операциям, пополнениям, выводу средств, комиссиям и проверке документов. [Кейс о расчётах по ордеру SAP](docs/case-study.md) показывает путь от тикета до аудита.
 
 | Для входа | Данные |
 | --- | --- |
@@ -10,17 +8,17 @@
 | Пароль | `Demo-4821` |
 | Начальная роль | Саппорт L2 |
 
-> Все данные вымышлены. Авторизация, платежи и ответы игроков имитируются в браузере. Не вводите реальные данные клиентов.
+> Все данные вымышлены. Авторизация, платежи и ответы клиентов имитируются в браузере. Не вводите реальные данные клиентов.
 
 ## Пройти демо
 
-Откройте панель на компьютере. На телефонах вместо входа и рабочей области доступны [видеодемо](https://01tech-demo.vercel.app/demo.mp4) и [PDF с разбором кейса](https://01tech-demo.vercel.app/case.pdf).
+Откройте панель на компьютере. Цены учебные. Портфель включает свободные средства и рыночную стоимость бумаг. P&L показывает нереализованный результат по открытым позициям.
 
 1. **Начните с очереди.** После входа нажмите **Начать демо**. Над рабочей областью появится первое из семи заданий. После выполнения откроется следующее.
 2. **Меняйте роль по ходу работы.** Нужная роль указана рядом с заданием. Нажмите на имя сотрудника справа вверху и выберите роль. Кнопка **RU** или **EN** переключает язык.
 3. **Вернитесь к пропущенному шагу** через **Задания демо** в левом меню. Там же можно записать впечатления и скопировать отзыв для отправки.
 
-Отзыв и прогресс хранятся в текущем браузере. [Инструкция в PDF](output/pdf/support-tasks.pdf) содержит ссылку, данные для входа и те же семь заданий. Участнику достаточно отправить один файл.
+Отзыв и прогресс хранятся в текущем браузере.
 
 ## Запустить локально
 
@@ -41,8 +39,8 @@ pnpm dev --host 127.0.0.1 --port 5190 --strictPort
 | --- | --- | --- |
 | Очередь и фильтры | [ListPage](src/app/ListPage.tsx), [useQueue](src/features/tickets/useQueue.ts), [TicketTable](src/features/tickets/TicketTable.tsx) | `node queue.test.mjs` |
 | Сортировка и столбцы | [Table](src/shared/Table.tsx), [style.css](src/styles/style.css) | `node sort.test.mjs` |
-| Тикет и уведомления | [TicketWorkspace](src/features/tickets/TicketWorkspace.tsx), [useReplies](src/app/useReplies.ts), [ответы игроков](src/features/tickets/playerReplies.ts) | `node replies.test.mjs` |
-| Игрок, раунд и согласование | [Игроки](src/features/players), [раунды](src/features/rounds), [заявки](src/features/approvals), [финансовые операции](src/domain/finance.ts) | `node spec.test.mjs` |
+| Тикет и уведомления | [TicketWorkspace](src/features/tickets/TicketWorkspace.tsx), [useReplies](src/app/useReplies.ts), [ответы клиентов](src/features/tickets/clientReplies.ts) | `node replies.test.mjs` |
+| Клиент, ордер и согласование | [Клиенты](src/features/clients), [ордера](src/features/orders), [заявки](src/features/approvals), [финансовые операции](src/domain/finance.ts) | `node spec.test.mjs` |
 | Формы и ошибки | [OperationEditor](src/features/finance/OperationEditor.tsx), [Validation](components/ui/validation.tsx) | `node validation.test.mjs` |
 | Диалоги и списки | [Modal и ActionDialog](src/shared/Dialogs.tsx), [компоненты](components/ui) | `pnpm test:fields` |
 | Цвета и контраст | [theme.css](src/styles/theme.css), [style.css](src/styles/style.css) | `pnpm test:borders` |
@@ -76,10 +74,6 @@ pnpm audit:ui
 | Открыть демо в другом профиле браузера | Появится отдельная копия с начальными данными. |
 | Подтвердить **Сбросить демо** | Изменения, прогресс и черновик отзыва для этого адреса будут удалены. Сначала скопируйте отзыв. |
 
-## Публикация и отчёты
+## Публикация
 
-Отправка в `main` репозитория [elendear/01tech-demo-panel](https://github.com/elendear/01tech-demo-panel) запускает сборку [01tech-demo на Vercel](https://vercel.com/2nge1/01tech-demo). См. [проверку публикации](docs/development.md#проверка-публикации).
-
-В [UX-аудите по Nielsen Norman Group и Laws of UX](docs/ux-audit.md) собраны результаты повторной проверки и сценарии для воспроизведения.
-
-Предыдущие проверки собраны в отдельных отчётах — [сверка с ТЗ](SPEC-AUDIT.md), [аудит интерфейса](UI-AUDIT.md) и [веб-практики](MODERN-WEB-AUDIT.md).
+Отправка в `main` запускает сборку на Vercel. См. [проверку публикации](docs/development.md#проверка-публикации).

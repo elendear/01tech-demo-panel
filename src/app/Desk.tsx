@@ -19,9 +19,9 @@ import ListPage from "@/src/app/ListPage";
 import Header from "@/src/app/Header";
 import GlobalSearch from "@/src/features/search/GlobalSearch";
 import TicketWorkspace from "@/src/features/tickets/TicketWorkspace";
-import RoundPanel from "@/src/features/rounds/RoundPanel";
+import OrderPanel from "@/src/features/orders/OrderPanel";
 import RequestPanel from "@/src/features/approvals/RequestPanel";
-import PlayerCard from "@/src/features/players/PlayerCard";
+import ClientCard from "@/src/features/clients/ClientCard";
 import OperationEditor from "@/src/features/finance/OperationEditor";
 
 export default function Desk({
@@ -38,7 +38,7 @@ export default function Desk({
   const language = useLanguage();
   const {
     session: { role, color },
-    navigation: { page, ticket, visit, stack, back },
+    navigation: { page, ticket, visit, stack, back, push },
     actions: { toast, retry, busy, clearRetry },
     activity: { guide, setGuide },
     dialogs: { setPopup, popup, confirm, ask },
@@ -79,13 +79,16 @@ export default function Desk({
   }
   function panel({ kind, item: x, tab }: Panel) {
     switch (kind) {
-      case "Игрок":
-        return <PlayerCard player={x} tab={tab!} />;
-      case "Раунд":
-        return <RoundPanel round={x} />;
+      case "Клиент":
+        return <ClientCard client={x} tab={tab!} />;
+      case "Ордер":
+        return <OrderPanel order={x} />;
       case "Заявка":
         return <RequestPanel request={x} />;
-      case "Транзакция":
+      case "Транзакция": {
+        const linked =
+          x.orderId &&
+          model.data.orders.find((o) => o.id === x.orderId && o.p === x.p);
         return (
           <>
             <h2>
@@ -93,6 +96,17 @@ export default function Desk({
             </h2>
             <code>{money(x.sum, x.p)}</code> · {tr(x.method)} ·{" "}
             <code>EXT-{x.id}</code>
+            {linked && (
+              <p>
+                <Button
+                  variant="link"
+                  className="link"
+                  onClick={() => push("Ордер", linked)}
+                >
+                  {linked.id} · {linked.symbol} × {linked.quantity}
+                </Button>
+              </p>
+            )}
             <h3>{tr("Хронология")}</h3>
             <p>
               {x.time} {tr("· Создана")}
@@ -100,6 +114,7 @@ export default function Desk({
             {x.time} · <Tag value={x.status} />
           </>
         );
+      }
       default:
         return <OperationEditor />;
     }
@@ -124,7 +139,7 @@ export default function Desk({
         }}
         data-orange={color === "#ff681c"}
         className={dark ? "app dark" : "app"}
-        style={{ "--brand": color } as React.CSSProperties}
+        style={{ "--desk-accent": color } as React.CSSProperties}
       >
         <Sidebar />
         <div className="body">
@@ -144,11 +159,10 @@ export default function Desk({
           <Modal
             key={i + p.kind}
             title={p.kind}
-            player={p.kind === "Игрок" ? p.item : undefined}
+            client={p.kind === "Клиент" ? p.item : undefined}
             close={back}
             requestDiscard={
-              edited &&
-              (p.kind === "Корректировка" || p.kind === "Выдать бонус")
+              edited && p.kind === "Корректировка"
                 ? () => setDiscard({ leave: back })
                 : undefined
             }

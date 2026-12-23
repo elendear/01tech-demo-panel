@@ -5,8 +5,8 @@ import { guideTitle } from "@/src/features/onboarding/guide";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { useRef, ReactNode } from "react";
-import { Player } from "@/src/domain/data";
-import { PlayerHeading } from "@/src/shared/format";
+import { Client } from "@/src/domain/data";
+import { ClientHeading } from "@/src/shared/format";
 
 export function Modal({
   children,
@@ -14,7 +14,7 @@ export function Modal({
   close,
   requestDiscard = undefined as (() => void) | undefined,
   small = false,
-  player = undefined as Player | undefined,
+  client = undefined as Client | undefined,
 }) {
   const tr = useTranslate();
   const ref = useRef<HTMLDialogElement>(null);
@@ -82,7 +82,7 @@ export function Modal({
                 <I.ArrowLeft />
               </Button>
             )}
-            {player ? <PlayerHeading player={player} /> : <h2>{tr(title)}</h2>}
+            {client ? <ClientHeading client={client} /> : <h2>{tr(title)}</h2>}
             {!pending && (
               <Button
                 variant="ghost"
