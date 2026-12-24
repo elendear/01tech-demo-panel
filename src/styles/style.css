@@ -831,15 +831,10 @@ td time,
 .balance code {
   white-space: nowrap;
 }
-code .lucide {
-  width: 13px !important;
-  height: 13px !important;
-  vertical-align: -2px;
-  margin-right: 2px;
-}
-td:has(code.warn),
-td:has(code.good),
-td:has(code.danger) {
+/* Reserve one character for the minus sign when a ticket is overdue. */
+.tickets .sla-timer {
+  display: inline-block;
+  min-inline-size: 9ch;
   text-align: right;
 }
 button:not(.link, .flat, .primary, .chosen, .swatch, nav button, .tabs button) {
